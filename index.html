@@ -1128,7 +1128,7 @@ function toast(msg){
 }
 
 /* ---------- ارتباط با سرور ---------- */
-var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false;
+var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false, mrgLastMainView=null;
 function call(fn,args){
   var N=window.MRGNET;args=args||{};args.p_token=N.token();
   return fetch(N.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:JSON.stringify(args)})
@@ -1293,12 +1293,14 @@ function openChat(uid){
 function closeChat(){if(R)stopRec(false);S.open=null;renderMain();renderSide();if(S.started)schedule()}
 function renderMain(){
   E.main.textContent="";E.app.classList.toggle("in",!!S.open);E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=null;
+  var mrgViewKey=S.setupErr?"setup":(S.open?"chat:"+S.open:"home");
+  function mrgAnimateSection(){if(mrgViewKey!==mrgLastMainView){var node=E.main.firstElementChild;if(node)node.classList.add("mrg-section-enter");mrgLastMainView=mrgViewKey;}}
   if(S.setupErr){
     E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("setupTitle")}),T("setupText"),
       h("div",null,h("button",{class:"btn",type:"button",onclick:function(){S.setupErr=false;renderMain();boot()}},T("retryLoad")))));
-    return;
+    mrgAnimateSection();return;
   }
-  if(!S.open){E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("startTitle")}),T("startText")));return}
+  if(!S.open){E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("startTitle")}),T("startText")));mrgAnimateSection();return}
   var uid=S.open,u=U[uid];
   E.hName=h("div",{class:"name"});E.hSub=h("div",{class:"sub"});
   var info=h("div",{class:"head-info mo-hi",role:"button",tabindex:"0",onclick:function(){showProfile(uid)},
@@ -1317,6 +1319,7 @@ function renderMain(){
   E.micBtn=h("button",{class:"ib send",type:"button","aria-label":T("voiceMsg"),title:T("voiceMsg"),onclick:startRec},icon("mic"));
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
   E.main.appendChild(h("section",{class:"cv"},head,E.msgs,E.bar,comp));
+  mrgAnimateSection();
   updateHead();updateBar();renderMsgs(true);
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
@@ -2216,5 +2219,78 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 })();
 
 </script>
+
+<style id="mrg-spaces-css">
+.mrg-sp-fab{position:fixed;z-index:25;inset-inline-start:22px;bottom:22px;width:58px;height:58px;border:0;border-radius:20px;background:var(--brand);color:var(--on);font-size:30px;box-shadow:0 10px 28px #0003;cursor:pointer;transition:transform .2s}
+.mrg-sp-fab:hover{transform:translateY(-3px) scale(1.03)}
+.mrg-sp-overlay{position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;animation:mrgFade .18s ease}
+.mrg-sp-panel{width:min(540px,100%);max-height:min(86dvh,760px);overflow:auto;background:var(--panel);color:var(--ink);border-radius:22px;padding:20px;box-shadow:0 24px 70px #0005;animation:mrgEnter .22s cubic-bezier(.2,.8,.2,1)}
+.mrg-sp-panel h2{margin:0 0 16px}.mrg-sp-panel label{display:block;font-size:13px;margin:12px 0 5px;color:var(--muted)}
+.mrg-sp-panel input,.mrg-sp-panel textarea,.mrg-sp-panel select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+.mrg-sp-panel textarea{min-height:75px;resize:vertical}.mrg-sp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.mrg-sp-actions button,.mrg-sp-item button{border:0;border-radius:11px;padding:10px 14px;background:var(--brand);color:var(--on);cursor:pointer}
+.mrg-sp-actions .secondary,.mrg-sp-item .secondary{background:var(--hover);color:var(--ink)}
+.mrg-sp-item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.mrg-sp-item .meta{flex:1;min-width:0}.mrg-sp-item small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.mrg-sp-photo{width:46px;height:46px;border-radius:15px;object-fit:cover;background:var(--hover)}
+.mrg-sp-close{float:inline-end;border:0;background:transparent;color:var(--ink);font-size:23px;cursor:pointer}
+@keyframes mrgFade{from{opacity:0}to{opacity:1}}@keyframes mrgEnter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.mrg-sp-overlay,.mrg-sp-panel,.mrg-sp-fab{animation:none;transition:none}}
+</style>
+<style id="mrg-section-motion-css">
+@keyframes mrgSectionEnter{0%{opacity:0;transform:translate3d(0,14px,0) scale(.992);filter:blur(2px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+.mrg-section-enter{animation:mrgSectionEnter .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top;will-change:opacity,transform}
+.mrg-sp-item{transition:background .18s ease,transform .18s ease}
+.mrg-sp-item:hover{transform:translateX(-2px)}
+.mrg-sp-actions button,.mrg-sp-item button{transition:transform .16s ease,filter .16s ease}
+.mrg-sp-actions button:hover,.mrg-sp-item button:hover{transform:translateY(-1px);filter:brightness(1.05)}
+@media(prefers-reduced-motion:reduce){.mrg-section-enter{animation:none!important}.mrg-sp-item,.mrg-sp-actions button,.mrg-sp-item button{transition:none!important}}
+</style>
+<script>
+(function(){
+"use strict";
+var root=document.getElementById("mrgo"),overlay=null,spaces=[],current=null,lang=function(){return document.documentElement.lang==="en"};
+function tr(fa,en){return lang()?en:fa}
+function api(fn,args){var n=window.MRGNET;if(!n||!n.token())return Promise.reject(Error("Please sign in"));
+args=args||{};args.p_token=n.token();
+return fetch(n.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:n.key},body:JSON.stringify(args)})
+.then(function(r){return r.json().then(function(d){if(!r.ok||!d||d.ok===false)throw Error((d&&d.error&&d.error.code)||"Request failed");return d})})}
+function el(tag,attrs,txt){var x=document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){x.setAttribute(k,attrs[k])});if(txt!=null)x.textContent=txt;return x}
+function close(){if(overlay){overlay.remove();overlay=null}current=null}
+function shell(title){close();overlay=el("div",{class:"mrg-sp-overlay",role:"dialog","aria-modal":"true"});var panel=el("section",{class:"mrg-sp-panel"}),x=el("button",{class:"mrg-sp-close","aria-label":tr("بستن","Close")},"×");x.onclick=close;panel.append(x,el("h2",{},title));overlay.append(panel);overlay.addEventListener("click",function(e){if(e.target===overlay)close()});document.body.append(overlay);return panel}
+function field(panel,label,type,value,placeholder){panel.append(el("label",{},label));var x=el(type==="textarea"?"textarea":"input",type==="textarea"?{}:{type:type||"text"},null);if(value)x.value=value;if(placeholder)x.placeholder=placeholder;panel.append(x);return x}
+function actions(panel,items){var a=el("div",{class:"mrg-sp-actions"});items.forEach(function(it){var b=el("button",{type:"button",class:it.secondary?"secondary":""},it.label);b.onclick=it.fn;a.append(b)});panel.append(a)}
+function photoField(panel){var f=field(panel,tr("عکس (حداکثر ۵ مگابایت)","Photo (max 5 MB)"),"file");f.accept="image/*";return f}
+function photoData(f){return new Promise(function(resolve){var file=f.files&&f.files[0];if(!file){resolve("");return}if(!/^image\//.test(file.type)||file.size>5*1024*1024){alert(tr("فقط تصویر تا ۵ مگابایت مجاز است.","Choose an image up to 5 MB."));f.value="";resolve(null);return}var rd=new FileReader();rd.onload=function(){resolve(String(rd.result))};rd.onerror=function(){resolve(null)};rd.readAsDataURL(file)})}
+function load(){return api("mrg_space_list",{}).then(function(r){spaces=r.spaces||[];return spaces})}
+function refreshList(){var side=root.querySelector(".sidebar");if(!side)return;var old=side.querySelector(".mrg-space-list");if(old)old.remove();var box=el("div",{class:"mrg-space-list"});box.style.cssText="padding:8px 12px;border-top:1px solid var(--line);max-height:28vh;overflow:auto";box.append(el("div",{style:"font-size:12px;color:var(--muted);padding:4px 0"},tr("گروه‌ها و کانال‌های من","My groups & channels")));spaces.forEach(function(s){var b=el("button",{type:"button"},(s.kind==="channel"?"◉ ":"👥 ")+s.name);b.style.cssText="display:block;width:100%;text-align:start;border:0;background:transparent;color:var(--ink);padding:8px;border-radius:9px;cursor:pointer";b.onclick=function(){detail(s)};box.append(b)});side.append(box)}
+function openHome(){shell(tr("گروه‌ها و کانال‌ها","Groups & Channels"));var p=overlay.querySelector(".mrg-sp-panel");var join=field(p,tr("شناسه کانال یا لینک دعوت گروه","Channel ID or group invite link"),"text","");var joinBtn=el("button",{type:"button"},tr("پیدا کردن / عضویت","Find / Join"));joinBtn.onclick=function(){var v=join.value.trim();if(!v)return;api("mrg_space_find",{p_kind:"channel",p_key:v}).then(function(r){detail(r.space)}).catch(function(){api("mrg_space_join",{p_key:v}).then(function(r){load().then(refreshList);detail(r.space)}).catch(function(e){alert(e.message)})})};p.append(joinBtn);
+var list=el("div",{});p.append(list);spaces.forEach(function(s){var row=el("div",{class:"mrg-sp-item"}),im=s.photo?el("img",{class:"mrg-sp-photo",src:s.photo}):el("div",{class:"mrg-sp-photo"},"");row.append(im);var meta=el("div",{class:"meta"});meta.append(el("b",{},s.name),el("small",{},(s.kind==="channel"?"Channel":"Group")+" · @"+s.handle+" · "+s.members));row.append(meta);var b=el("button",{type:"button"},tr("باز کردن","Open"));b.onclick=function(){detail(s)};row.append(b);list.append(row)});actions(p,[{label:tr("ساخت گروه","Create group"),fn:function(){create("group")}},{label:tr("ساخت کانال","Create channel"),fn:function(){create("channel")}},{label:tr("بستن","Close"),secondary:true,fn:close}])}
+function create(kind){var p=shell(kind==="group"?tr("ساخت گروه جدید","Create group"):tr("ساخت کانال جدید","Create channel"));var name=field(p,tr("نام","Name"),"text"),handle=field(p,tr("شناسه انگلیسی (بدون @)","English ID (without @)"),"text"),bio=field(p,tr("بیو","Bio"),"textarea");var photoInput=photoField(p);actions(p,[{label:tr("ایجاد","Create"),fn:function(){if(!name.value.trim()||!handle.value.trim()){alert(tr("نام و شناسه لازم است","Name and ID are required"));return}photoData(photoInput).then(function(photo){if(photo===null)return;api("mrg_space_create",{p_kind:kind,p_name:name.value,p_handle:handle.value,p_bio:bio.value,p_photo:photo||""}).then(function(r){load().then(refreshList);detail(r.space)}).catch(function(e){alert(e.message)})})}},{label:tr("انصراف","Cancel"),secondary:true,fn:openHome}])}
+function roleName(role){return role==="owner"?tr("مالک","Owner"):role==="admin"?tr("ادمین","Admin"):tr("عضو","Member")}
+function detail(s){current=s;var p=shell(s.name);var desc=el("p",{},s.bio||tr("بدون بیو","No bio"));p.append(desc,el("p",{},(s.kind==="channel"?"Channel":"Group")+" · @"+s.handle+" · "+s.members+" "+tr("عضو","members")));var link=location.origin+"/join/"+s.invite_code;var code=field(p,tr("لینک دعوت","Invite link"),"text",link);code.readOnly=true;
+var people=el("div",{});p.append(el("h3",{},tr("مالک، ادمین‌ها و اعضا","Owner, admins & members")),people);
+api("mrg_space_members",{p_space:s.id}).then(function(r){people.textContent="";(r.members||[]).forEach(function(m){var line=el("div",{class:"mrg-sp-item"});var nm=el("div",{class:"meta"});nm.append(el("b",{},((m.first||"")+" "+(m.last||"")).trim()||m.username||"User"),el("small",{},"@"+(m.username||"")+" · "+roleName(m.role)));line.append(nm);people.append(line)})}).catch(function(e){people.append(el("p",{},e.message))});
+var buttons=[{label:tr("کپی لینک","Copy invite"),fn:function(){code.select();document.execCommand("copy")}},{label:tr("افزودن کاربر با نام کاربری","Add user by username"),fn:function(){addMember(s)}}];
+if(s.my_role==="owner")buttons.push({label:tr("مدیریت ادمین‌ها","Manage admins"),fn:function(){admin(s)}},{label:tr("انتقال مالکیت","Transfer ownership"),fn:function(){transferOwner(s)}});
+if(s.my_role==="owner"||s.my_role==="admin")buttons.push({label:tr("دسترسی اعضا","Member permissions"),fn:function(){permissions(s,"member")}},{label:tr("نمایش پیام‌های قبلی به اعضای جدید","New-member message history"),fn:function(){historySetting(s)}});
+if(s.my_role==="owner")buttons.push({label:tr("دسترسی ادمین‌ها","Admin permissions (owner only)"),fn:function(){permissions(s,"admin")}});
+if(s.my_role==="owner"||s.my_role==="admin")buttons.push({label:tr("ویرایش اطلاعات","Edit details"),fn:function(){edit(s)}});
+buttons.push({label:tr("بازگشت","Back"),secondary:true,fn:openHome});actions(p,buttons)}
+function addMember(s){var p=shell(tr("افزودن عضو","Add member")),u=field(p,tr("نام کاربری","Username"),"text","");actions(p,[{label:tr("افزودن","Add"),fn:function(){api("mrg_space_add_member",{p_space:s.id,p_username:u.value}).then(function(){detail(s)}).catch(function(e){alert(e.message)})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function admin(s){var p=shell(tr("مدیریت ادمین‌ها","Manage admins")),u=field(p,tr("نام کاربری عضو","Member username"),"text","");actions(p,[{label:tr("ارتقا به ادمین","Make admin"),fn:function(){api("mrg_space_set_admin",{p_space:s.id,p_username:u.value,p_admin:true}).then(function(){detail(s)}).catch(function(e){alert(e.message)})}},{label:tr("لغو ادمینی","Remove admin"),secondary:true,fn:function(){api("mrg_space_set_admin",{p_space:s.id,p_username:u.value,p_admin:false}).then(function(){detail(s)}).catch(function(e){alert(e.message)})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function transferOwner(s){var p=shell(tr("انتقال مالکیت","Transfer ownership"));p.append(el("p",{},tr("نام کاربری یکی از اعضای فعلی را وارد کن. مالک قبلی به ادمین تبدیل می‌شود.","Enter an existing member's username. The current owner becomes an admin.")));var u=field(p,tr("نام کاربری عضو جدید","New owner's username"),"text","");actions(p,[{label:tr("انتقال مالکیت","Transfer ownership"),fn:function(){if(!u.value.trim())return; if(!confirm(tr("مطمئنی می‌خواهی مالکیت را منتقل کنی؟","Are you sure you want to transfer ownership?")))return;api("mrg_space_transfer_owner",{p_space:s.id,p_username:u.value}).then(function(){load().then(refreshList);openHome()}).catch(function(e){alert(e.message)})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function permissions(s,role){var isAdmin=role==="admin",key=isAdmin?"admin_permissions":"member_permissions",currentPerm=s[key]||{};var p=shell(isAdmin?tr("دسترسی ادمین‌ها","Admin permissions"):tr("دسترسی اعضا","Member permissions"));if(isAdmin)p.append(el("p",{},tr("این تنظیمات فقط توسط مالک قابل تغییر است.","Only the owner can change these settings.")));
+var defs=isAdmin?[["add_members","افزودن اعضا","Add members"],["remove_members","حذف اعضا","Remove members"],["edit_info","ویرایش اطلاعات","Edit info"],["send_messages","ارسال پیام","Send messages"],["send_media","ارسال رسانه","Send media"],["pin_messages","سنجاق پیام","Pin messages"],["manage_admins","مدیریت ادمین‌ها","Manage admins"]]:[["add_members","افزودن اعضا","Add members"],["send_messages","ارسال پیام","Send messages"],["send_media","ارسال رسانه","Send media"],["pin_messages","سنجاق پیام","Pin messages"],["change_info","تغییر اطلاعات","Change info"]];
+var checks={};defs.forEach(function(d){var lab=el("label",{});lab.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--ink)";var c=el("input",{type:"checkbox"});c.checked=!!currentPerm[d[0]];checks[d[0]]=c;lab.append(c,document.createTextNode(tr(d[1],d[2])));p.append(lab)});
+actions(p,[{label:tr("ذخیره دسترسی‌ها","Save permissions"),fn:function(){var obj={};Object.keys(checks).forEach(function(k){obj[k]=checks[k].checked});api("mrg_space_set_permissions",{p_space:s.id,p_role:role,p_permissions:obj}).then(function(){s[key]=obj;detail(s)}).catch(function(e){alert(e.message)})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function historySetting(s){if(s.kind!=="group"){alert(tr("این گزینه فقط برای گروه‌هاست.","This setting is only available for groups."));return}var p=shell(tr("نمایش پیام‌های قبلی به اعضای جدید","Show previous messages to new members"));var lab=el("label",{});lab.style.cssText="display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--ink)";var c=el("input",{type:"checkbox"});c.checked=s.show_history_to_new_members!==false;lab.append(c,document.createTextNode(tr("اعضای جدید پیام‌های قبلی را ببینند","New members can see previous messages")));p.append(lab);actions(p,[{label:tr("ذخیره","Save"),fn:function(){api("mrg_space_set_new_member_history",{p_space:s.id,p_enabled:c.checked}).then(function(){s.show_history_to_new_members=c.checked;detail(s)}).catch(function(e){alert(e.message)})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function edit(s){var p=shell(tr("ویرایش گروه / کانال","Edit group / channel")),n=field(p,tr("نام","Name"),"text",s.name),h=field(p,tr("شناسه","ID"),"text",s.handle),b=field(p,tr("بیو","Bio"),"textarea",s.bio);var pp=photoField(p);actions(p,[{label:tr("ذخیره تغییرات","Save changes"),fn:function(){photoData(pp).then(function(photo){if(photo===null)return;api("mrg_space_update",{p_space:s.id,p_name:n.value,p_handle:h.value,p_bio:b.value,p_photo:photo===undefined?"":photo}).then(function(r){load().then(refreshList);detail(r.space)}).catch(function(e){alert(e.message)})})}},{label:tr("بازگشت","Back"),secondary:true,fn:function(){detail(s)}}])}
+function attach(){if(!root||!root.querySelector(".app")||root.querySelector(".mrg-sp-fab"))return;var fab=el("button",{class:"mrg-sp-fab",type:"button","aria-label":tr("ساخت گروه یا کانال","Create a group or channel")},"+");fab.onclick=openHome;document.body.append(fab);load().then(refreshList).catch(function(){})}
+var mo=new MutationObserver(attach);mo.observe(root,{childList:true,subtree:true});attach();
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+})();
+</script>
+
 </body>
 </html>
