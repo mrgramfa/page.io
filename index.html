@@ -417,6 +417,7 @@ html[dir=ltr] .mo-back svg{transform:scaleX(-1)}html[dir=rtl] .mo-send svg{trans
 .mo-tabs button{flex:1;padding:8px;border-radius:10px;background:var(--hover);color:var(--ink)}
 .mo-tabs .on{background:var(--brand);color:var(--on)}
 .mo-cpv img{max-width:100%;max-height:46vh;border-radius:12px;display:block;margin:0 auto 10px;cursor:pointer}
+.mo-cpv video{max-width:100%;max-height:46vh;border-radius:12px;display:block;margin:0 auto 10px;cursor:pointer;background:#000}
 .mo-cpv input{width:100%;height:42px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:0 12px}
 .mo-pick{display:grid;place-items:center;height:200px;width:100%;border:2px dashed var(--line);border-radius:14px;color:var(--muted)}
 .mo-card .mo-ctext{border-radius:14px;min-height:220px;display:grid;place-items:center;padding:16px}
@@ -1038,7 +1039,7 @@ fileTooBig:"حجم فایل باید کمتر از ۵ مگابایت باشد.",
 confirmDel:"این پیام برای همه حذف شود؟",loadingOlder:"در حال بارگذاری…",bioPh:"چیزی درباره‌ی خودتان بنویسید",
 setupTitle:"پیام‌رسان هنوز روی سرور فعال نشده",
 setupText:"فایل mr-gram-messaging.sql را یک‌بار در Supabase › SQL Editor اجرا کنید و صفحه را دوباره بارگذاری کنید.",
-saved:"ذخیره شد.",retryLoad:"تلاش دوباره",yourStory:"استوری شما",addStory:"افزودن استوری",storyPosted:"استوری منتشر شد.",tabPhoto:"عکس",tabText:"متن",captionPh:"توضیح (اختیاری)",textStoryPh:"متن استوری را بنویسید…",pickPhoto:"یک عکس انتخاب کنید",publish:"انتشار",viewers:"بازدیدکنندگان",noViewers:"هنوز کسی استوری را ندیده است.",replyStoryPh:function(n){return "پاسخ به "+n+"…"},replySent:"پاسخ ارسال شد.",storyReplied:"پاسخ به استوری",confirmDelStory:"این استوری حذف شود؟",like:"پسندیدن",e_badmedia:"عکس استوری معتبر نیست یا حجمش زیاد است.",voiceMsg:"پیام صوتی",micDenied:"دسترسی به میکروفون داده نشد.",micUnsupported:"مرورگر شما ضبط صدا را پشتیبانی نمی‌کند (یا صفحه با https باز نشده است).",cancelRec:"لغو ضبط",voiceShort:"پیام صوتی خیلی کوتاه بود.",viewProfile:"مشخصات",deleteChat:"حذف گفتگو",deleteChatTitle:function(n){return "گفتگو با "+n+" حذف شود؟"},deleteChatText:"همه‌ی پیام‌های این گفتگو از دید شما پاک می‌شود.",deleteBoth:function(n){return "برای "+n+" هم حذف شود"},chatDeleted:"گفتگو حذف شد.",e_toomany:"حداکثر ۳۰ استوری فعال می‌توانید داشته باشید.",
+saved:"ذخیره شد.",retryLoad:"تلاش دوباره",yourStory:"استوری شما",addStory:"افزودن استوری",storyPosted:"استوری منتشر شد.",tabPhoto:"عکس / ویدیو",tabText:"متن",captionPh:"توضیح (اختیاری)",textStoryPh:"متن استوری را بنویسید…",pickPhoto:"یک عکس یا ویدیو (حداکثر ۱۵ ثانیه) انتخاب کنید",videoPrep:"در حال آماده‌سازی ویدیو… چند لحظه صبر کنید.",videoFail:"این ویدیو قابل پردازش نیست یا حجمش زیاد است.",publish:"انتشار",viewers:"بازدیدکنندگان",noViewers:"هنوز کسی استوری را ندیده است.",replyStoryPh:function(n){return "پاسخ به "+n+"…"},replySent:"پاسخ ارسال شد.",storyReplied:"پاسخ به استوری",confirmDelStory:"این استوری حذف شود؟",like:"پسندیدن",e_badmedia:"عکس یا ویدیوی استوری معتبر نیست یا حجمش زیاد است.",voiceMsg:"پیام صوتی",micDenied:"دسترسی به میکروفون داده نشد.",micUnsupported:"مرورگر شما ضبط صدا را پشتیبانی نمی‌کند (یا صفحه با https باز نشده است).",cancelRec:"لغو ضبط",voiceShort:"پیام صوتی خیلی کوتاه بود.",viewProfile:"مشخصات",deleteChat:"حذف گفتگو",deleteChatTitle:function(n){return "گفتگو با "+n+" حذف شود؟"},deleteChatText:"همه‌ی پیام‌های این گفتگو از دید شما پاک می‌شود.",deleteBoth:function(n){return "برای "+n+" هم حذف شود"},chatDeleted:"گفتگو حذف شد.",e_toomany:"حداکثر ۳۰ استوری فعال می‌توانید داشته باشید.",
 e_unauth:"نشست شما به پایان رسیده است. دوباره وارد شوید.",e_nouser:"این کاربر پیدا نشد.",e_empty:"پیام خالی است.",
 e_toolong:"پیام بیش از حد طولانی است.",e_toolarge:"حجم فایل زیاد است.",e_self:"نمی‌توانید به خودتان پیام بدهید.",
 e_rate:"ارسال بیش از حد سریع است؛ کمی صبر کنید.",e_nosetup:"پیام‌رسان روی سرور فعال نشده است (فایل SQL اجرا نشده).",
@@ -1057,7 +1058,7 @@ fileTooBig:"The file must be smaller than 5 MB.",downloading:"Downloading file�
 confirmDel:"Delete this message for everyone?",loadingOlder:"Loading…",bioPh:"Write something about yourself",
 setupTitle:"Messaging isn't enabled on the server yet",
 setupText:"Run mr-gram-messaging.sql once in Supabase › SQL Editor, then reload this page.",
-saved:"Saved.",retryLoad:"Try again",yourStory:"Your story",addStory:"Add story",storyPosted:"Story posted.",tabPhoto:"Photo",tabText:"Text",captionPh:"Caption (optional)",textStoryPh:"Write your story…",pickPhoto:"Choose a photo",publish:"Share",viewers:"Viewers",noViewers:"No one has seen this story yet.",replyStoryPh:function(n){return "Reply to "+n+"…"},replySent:"Reply sent.",storyReplied:"Replied to story",confirmDelStory:"Delete this story?",like:"Like",e_badmedia:"The story photo is invalid or too large.",voiceMsg:"Voice message",micDenied:"Microphone access was denied.",micUnsupported:"Your browser can't record audio (or the page isn't served over https).",cancelRec:"Cancel recording",voiceShort:"The voice message was too short.",viewProfile:"View profile",deleteChat:"Delete chat",deleteChatTitle:function(n){return "Delete the chat with "+n+"?"},deleteChatText:"All messages in this chat will be removed for you.",deleteBoth:function(n){return "Also delete for "+n},chatDeleted:"Chat deleted.",e_toomany:"You can have at most 30 active stories.",
+saved:"Saved.",retryLoad:"Try again",yourStory:"Your story",addStory:"Add story",storyPosted:"Story posted.",tabPhoto:"Photo / Video",tabText:"Text",captionPh:"Caption (optional)",textStoryPh:"Write your story…",pickPhoto:"Choose a photo or video (up to 15 s)",videoPrep:"Preparing video… please wait.",videoFail:"This video can't be processed or is too large.",publish:"Share",viewers:"Viewers",noViewers:"No one has seen this story yet.",replyStoryPh:function(n){return "Reply to "+n+"…"},replySent:"Reply sent.",storyReplied:"Replied to story",confirmDelStory:"Delete this story?",like:"Like",e_badmedia:"The story photo or video is invalid or too large.",voiceMsg:"Voice message",micDenied:"Microphone access was denied.",micUnsupported:"Your browser can't record audio (or the page isn't served over https).",cancelRec:"Cancel recording",voiceShort:"The voice message was too short.",viewProfile:"View profile",deleteChat:"Delete chat",deleteChatTitle:function(n){return "Delete the chat with "+n+"?"},deleteChatText:"All messages in this chat will be removed for you.",deleteBoth:function(n){return "Also delete for "+n},chatDeleted:"Chat deleted.",e_toomany:"You can have at most 30 active stories.",
 e_unauth:"Your session has expired. Please log in again.",e_nouser:"User not found.",e_empty:"The message is empty.",
 e_toolong:"The message is too long.",e_toolarge:"The file is too large.",e_self:"You can't message yourself.",
 e_rate:"You're sending too fast; wait a moment.",e_nosetup:"Messaging isn't enabled on the server (SQL not run).",
@@ -1128,7 +1129,7 @@ function toast(msg){
 }
 
 /* ---------- ارتباط با سرور ---------- */
-var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false;
+var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false, mrgLastMainView=null;
 function call(fn,args){
   var N=window.MRGNET;args=args||{};args.p_token=N.token();
   return fetch(N.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:JSON.stringify(args)})
@@ -1293,12 +1294,14 @@ function openChat(uid){
 function closeChat(){if(R)stopRec(false);S.open=null;renderMain();renderSide();if(S.started)schedule()}
 function renderMain(){
   E.main.textContent="";E.app.classList.toggle("in",!!S.open);E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=null;
+  var mrgViewKey=S.setupErr?"setup":(S.open?"chat:"+S.open:"home");
+  function mrgAnimateSection(){if(mrgViewKey!==mrgLastMainView){var node=E.main.firstElementChild;if(node)node.classList.add("mrg-section-enter");mrgLastMainView=mrgViewKey;}}
   if(S.setupErr){
     E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("setupTitle")}),T("setupText"),
       h("div",null,h("button",{class:"btn",type:"button",onclick:function(){S.setupErr=false;renderMain();boot()}},T("retryLoad")))));
-    return;
+    mrgAnimateSection();return;
   }
-  if(!S.open){E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("startTitle")}),T("startText")));return}
+  if(!S.open){E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("startTitle")}),T("startText")));mrgAnimateSection();return}
   var uid=S.open,u=U[uid];
   E.hName=h("div",{class:"name"});E.hSub=h("div",{class:"sub"});
   var info=h("div",{class:"head-info mo-hi",role:"button",tabindex:"0",onclick:function(){showProfile(uid)},
@@ -1317,6 +1320,7 @@ function renderMain(){
   E.micBtn=h("button",{class:"ib send",type:"button","aria-label":T("voiceMsg"),title:T("voiceMsg"),onclick:startRec},icon("mic"));
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
   E.main.appendChild(h("section",{class:"cv"},head,E.msgs,E.bar,comp));
+  mrgAnimateSection();
   updateHead();updateBar();renderMsgs(true);
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
@@ -1801,17 +1805,115 @@ function storyImage(file){
     img.src=url;
   });
 }
+
+/* --- ویدیوی استوری: فشرده‌سازی در مرورگر (حداکثر ۱۵ ثانیه) --- */
+var VID_MAX_S=15,VID_MAX_B=4800000;
+function vidMime(){
+  if(!window.MediaRecorder)return "";
+  var c=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  for(var i=0;i<c.length;i++){try{if(MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}}
+  return "";
+}
+function blobToData(b){
+  return new Promise(function(res,rej){
+    var fr=new FileReader();
+    fr.onload=function(){res(String(fr.result))};
+    fr.onerror=function(){rej(new Error(T("videoFail")))};
+    fr.readAsDataURL(b);
+  });
+}
+function storyVideo(file){
+  return new Promise(function(res,rej){
+    var fail=function(){rej(new Error(T("videoFail")))};
+    var url=URL.createObjectURL(file),v=document.createElement("video"),settled=false,ac=null;
+    v.preload="auto";v.playsInline=true;v.setAttribute("playsinline","");
+    function cleanup(){
+      try{v.pause()}catch(e){}
+      try{if(ac)ac.close()}catch(e){}
+      URL.revokeObjectURL(url);
+      try{v.removeAttribute("src");v.load()}catch(e){}
+    }
+    function bad(){if(settled)return;settled=true;cleanup();fail()}
+    function ok(d,u){if(settled)return;settled=true;cleanup();res({data:d,url:u})}
+    v.onerror=bad;
+    v.onloadedmetadata=function(){
+      var dur=v.duration;
+      /* فایل کوچک و سازگار: بدون فشرده‌سازی مجدد */
+      if(/^video\/(mp4|webm)$/i.test(file.type)&&file.size<=2400000&&isFinite(dur)&&dur<=VID_MAX_S+0.5){
+        blobToData(file).then(function(d){
+          if(d.length>VID_MAX_B){bad();return}
+          ok(d,URL.createObjectURL(file));
+        },bad);
+        return;
+      }
+      var mime=vidMime(),W=v.videoWidth,H=v.videoHeight;
+      if(!mime||!W||!H){bad();return}
+      var k=Math.min(1,854/Math.max(W,H));
+      var cw=Math.max(2,Math.round(W*k/2)*2),ch=Math.max(2,Math.round(H*k/2)*2);
+      var c=document.createElement("canvas");c.width=cw;c.height=ch;
+      if(!c.captureStream){bad();return}
+      var x=c.getContext("2d"),stream=c.captureStream(24);
+      try{
+        var AC=window.AudioContext||window.webkitAudioContext;
+        if(AC){
+          ac=new AC();if(ac.resume)ac.resume();
+          var src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();
+          src.connect(dst);
+          dst.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
+        }
+      }catch(e){}
+      var rec,chunks=[],stopped=false;
+      try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:850000,audioBitsPerSecond:64000})}
+      catch(e){try{rec=new MediaRecorder(stream)}catch(e2){bad();return}}
+      rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+      rec.onerror=bad;
+      rec.onstop=function(){
+        if(settled)return;
+        var blob=new Blob(chunks,{type:mime.split(";")[0]});
+        if(!blob.size||blob.size>VID_MAX_B*0.74){bad();return}
+        blobToData(blob).then(function(d){
+          if(d.length>VID_MAX_B){bad();return}
+          ok(d,URL.createObjectURL(blob));
+        },bad);
+      };
+      function finish(){
+        if(stopped)return;stopped=true;
+        try{v.pause()}catch(e){}
+        try{if(rec.state!=="inactive")rec.stop()}catch(e){bad()}
+      }
+      function draw(){
+        if(stopped||settled)return;
+        try{x.drawImage(v,0,0,cw,ch)}catch(e){}
+        if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw);
+      }
+      v.onended=finish;
+      v.ontimeupdate=function(){if(v.currentTime>=VID_MAX_S)finish()};
+      setTimeout(finish,(VID_MAX_S+4)*1000);
+      try{rec.start(250)}catch(e){bad();return}
+      var p=v.play();
+      if(p&&p.then)p.then(draw,bad);else draw();
+    };
+    v.src=url;
+  });
+}
 function openCompose(){
   if(S.noStories){toast(T("e_nosetup"));return}
   closeOv();closeMenu();
-  var mode="image",img=null,bgi=0;
+  var mode="image",img=null,vid=null,busy=false,bgi=0;
   var cap=h("input",{type:"text",maxlength:"200",placeholder:T("captionPh"),dir:"auto"});
   var tx=h("textarea",{maxlength:"300",rows:"5",placeholder:T("textStoryPh"),dir:"auto"});
   var err=h("div",{class:"field-error",role:"alert"});
   var pv=h("div",{class:"mo-cpv"});
-  var fi=h("input",{type:"file",accept:"image/*",hidden:true,onchange:function(){
+  var fi=h("input",{type:"file",accept:"image/*,video/*",hidden:true,onchange:function(){
     var f=fi.files&&fi.files[0];fi.value="";if(!f)return;err.textContent="";
-    storyImage(f).then(function(d){img=d;paint()},function(e){err.textContent=e.message});
+    if(/^video\//i.test(f.type)){
+      busy=true;pub.disabled=true;vid=null;img=null;
+      pv.textContent="";pv.appendChild(h("div",{class:"mo-note",text:T("videoPrep")}));
+      storyVideo(f).then(function(r){busy=false;pub.disabled=false;vid=r;img=null;paint()},
+        function(e){busy=false;pub.disabled=false;paint();err.textContent=e.message});
+      return;
+    }
+    storyImage(f).then(function(d){img=d;vid=null;paint()},function(e){err.textContent=e.message});
   }});
   var tabI=h("button",{type:"button",onclick:function(){mode="image";paint()}},T("tabPhoto"));
   var tabT=h("button",{type:"button",onclick:function(){mode="text";paint()}},T("tabText"));
@@ -1820,7 +1922,11 @@ function openCompose(){
     tabI.className=mode==="image"?"on":"";tabT.className=mode==="text"?"on":"";
     pv.textContent="";err.textContent="";
     if(mode==="image"){
-      if(img){
+      if(vid){
+        var pvv=h("video",{src:vid.url,loop:true,autoplay:true,playsinline:true,onclick:function(){fi.click()}});pvv.muted=true;
+        pv.appendChild(pvv);
+        pv.appendChild(cap);
+      }else if(img){
         pv.appendChild(h("img",{src:img,alt:"",onclick:function(){fi.click()}}));
         pv.appendChild(cap);
       }else pv.appendChild(h("button",{class:"mo-pick",type:"button",onclick:function(){fi.click()}},T("pickPhoto")));
@@ -1839,8 +1945,12 @@ function openCompose(){
     err.textContent="";
     var a={p_id:uuid()};
     if(mode==="image"){
-      if(!img){err.textContent=T("pickPhoto");return}
-      a.p_kind="image";a.p_media=img;a.p_caption=cap.value;a.p_bg=0;
+      if(busy)return;
+      if(vid){a.p_kind="video";a.p_media=vid.data;a.p_caption=cap.value;a.p_bg=0}
+      else{
+        if(!img){err.textContent=T("pickPhoto");return}
+        a.p_kind="image";a.p_media=img;a.p_caption=cap.value;a.p_bg=0;
+      }
     }else{
       var t=tx.value.trim();if(!t){err.textContent=T("e_empty");return}
       a.p_kind="text";a.p_media=null;a.p_caption=t;a.p_bg=bgi;
@@ -1880,19 +1990,55 @@ function openStories(uid){
 }
 function closeViewer(){
   if(!V)return;
-  clearInterval(V.iv);document.removeEventListener("keydown",V.key);V.el.remove();V=null;
+  stopVid();clearInterval(V.iv);document.removeEventListener("keydown",V.key);V.el.remove();V=null;
   if(S)loadTray();
 }
-function vPaused(){return V.hold||V.focus||V.sheet||V.loading||document.hidden}
+function vPaused(){return V.hold||V.focus||V.sheet||V.loading||V.wait||(V.vid&&!V.ready)||document.hidden}
+function stopVid(){
+  if(V&&V.vid){try{V.vid.pause();V.vid.removeAttribute("src");V.vid.load()}catch(e){}V.vid=null}
+}
+function getVid(s){
+  if(s.media)return Promise.resolve(s.media);
+  return call("mrg_story_video",{p_id:s.id}).then(function(r){
+    if(!r.ok||!r.media||r.media.indexOf("data:video/")!==0)throw new Error(r.ok?T("videoFail"):errText(r));
+    s.media=r.media;return r.media;
+  });
+}
+function loadVideo(s,st){
+  var sk=V.sk;V.wait=true;
+  var ld=h("div",{class:"mo-sv-load",text:"…"});st.appendChild(ld);
+  getVid(s).then(function(src){
+    if(!V||V.sk!==sk)return;
+    ld.remove();
+    var v=h("video",{class:"mo-sv-img",playsinline:true,preload:"auto"});
+    v.setAttribute("webkit-playsinline","");
+    v.addEventListener("loadedmetadata",function(){
+      if(!V||V.sk!==sk)return;
+      V.dur=Math.min(isFinite(v.duration)?v.duration:VID_MAX_S,30)*1000;V.ready=true;
+    });
+    v.addEventListener("error",function(){if(!V||V.sk!==sk)return;toast(T("videoFail"));nextS()});
+    v.src=src;
+    st.insertBefore(v,st.firstChild);V.vid=v;V.img=v;V.wait=false;
+    var p=v.play();
+    if(p&&p.catch)p.catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){})});
+  },function(e){if(!V||V.sk!==sk)return;V.wait=false;toast(e.message);nextS()});
+}
 function tick(){
-  if(!V||!V.stories||vPaused())return;
-  V.elapsed+=50;
-  var b=V.bars&&V.bars[V.si];if(b)b.style.width=Math.min(100,V.elapsed/STORY_MS*100)+"%";
-  if(V.elapsed>=STORY_MS)nextS();
+  if(!V||!V.stories)return;
+  var vd=V.vid;
+  if(vPaused()){if(vd&&!vd.paused)vd.pause();return}
+  if(vd){
+    if(vd.paused&&!vd.ended){var p=vd.play();if(p&&p.catch)p.catch(function(){})}
+    V.elapsed=vd.currentTime*1000;
+  }else V.elapsed+=50;
+  var dur=vd?V.dur:STORY_MS;
+  var b=V.bars&&V.bars[V.si];if(b)b.style.width=Math.min(100,V.elapsed/dur*100)+"%";
+  if(vd?(vd.ended||V.elapsed>=dur-80):V.elapsed>=STORY_MS)nextS();
 }
 function cur(){return V.stories[V.si]}
 function loadUser(last){
   var tok=++V.utok,uid=V.order[V.oi];
+  stopVid();V.wait=false;V.sk=(V.sk||0)+1;V.dur=0;V.ready=false;
   V.stories=null;V.loading=true;V.sheet=false;V.sheetEl=null;
   V.stage.textContent="";
   V.stage.style.background="#000";
@@ -1919,10 +2065,11 @@ function prevS(){
   if(!V||!V.stories)return;
   if(V.si>0){V.si--;showStory()}
   else if(V.oi>0){V.oi--;loadUser(true)}
-  else{V.elapsed=0;if(V.bars[V.si])V.bars[V.si].style.width="0%"}
+  else{V.elapsed=0;if(V.vid)V.vid.currentTime=0;if(V.bars[V.si])V.bars[V.si].style.width="0%"}
 }
 function showStory(){
   var s=cur(),uid=V.order[V.oi],u=U[uid]||{uid:uid},mine=uid===S.me.uid,st=V.stage;
+  stopVid();V.wait=false;V.dur=0;V.ready=false;V.sk=(V.sk||0)+1;
   V.elapsed=0;V.hold=false;V.focus=false;V.sheet=false;V.sheetEl=null;
   st.textContent="";
   st.style.background=s.kind==="text"?bgCss(s.bg):"#000";
@@ -1930,6 +2077,7 @@ function showStory(){
   if(s.kind==="image"&&DATA_RE.test(s.media)){V.img=h("img",{class:"mo-sv-img",src:s.media,alt:""});st.appendChild(V.img)}
   if(s.kind==="text")st.appendChild(h("div",{class:"mo-sv-txt",dir:"auto",text:s.caption}));
   else if(s.caption)st.appendChild(h("div",{class:"mo-sv-cap",dir:"auto",text:s.caption}));
+  if(s.kind==="video")loadVideo(s,st);
   var zone=h("div",{class:"mo-sv-zone"});
   var t0=0;
   zone.addEventListener("pointerdown",function(){t0=Date.now();V.hold=true});
@@ -1979,9 +2127,10 @@ function toggleLike(btn){
 function storyThumb(s){
   try{
     var c=document.createElement("canvas"),x=c.getContext("2d");
-    if(s.kind==="image"&&V.img&&V.img.naturalWidth){
-      var k=Math.min(1,320/Math.max(V.img.naturalWidth,V.img.naturalHeight));
-      c.width=Math.round(V.img.naturalWidth*k);c.height=Math.round(V.img.naturalHeight*k);x.drawImage(V.img,0,0,c.width,c.height);
+    var nw=V.img&&(V.img.naturalWidth||V.img.videoWidth),nh=V.img&&(V.img.naturalHeight||V.img.videoHeight);
+    if((s.kind==="image"||s.kind==="video")&&V.img&&nw){
+      var k=Math.min(1,320/Math.max(nw,nh));
+      c.width=Math.round(nw*k);c.height=Math.round(nh*k);x.drawImage(V.img,0,0,c.width,c.height);
     }else{
       c.width=180;c.height=320;var g=x.createLinearGradient(0,0,180,320),col=BG[(+s.bg||0)%BG.length];
       g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);x.fillStyle=g;x.fillRect(0,0,180,320);
@@ -2216,5 +2365,12 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 })();
 
 </script>
+
+<style id="mrg-section-motion-css">
+@keyframes mrgSectionEnter{0%{opacity:0;transform:translate3d(0,14px,0) scale(.992);filter:blur(2px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+.mrg-section-enter{animation:mrgSectionEnter .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top;will-change:opacity,transform}
+@media(prefers-reduced-motion:reduce){.mrg-section-enter{animation:none!important}}
+</style>
+
 </body>
 </html>
