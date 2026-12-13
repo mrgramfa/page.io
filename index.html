@@ -1292,7 +1292,7 @@ function build(){
   E.list=h("ul",{class:"list"});E.tray=h("div",{class:"mo-tray"});
   var side=h("aside",{class:"sidebar"},
     h("div",{class:"side-head"},E.me,E.q,E.dots),E.tray,
-    h("div",{class:"brand"},"MR ",h("span",{text:"Gram"})),E.list,mkFab());
+    h("div",{class:"brand"},E.name=h("b",{class:"mrg-name",text:brandName()})),E.list,mkFab());
   E.main=h("main",{class:"main"});
   app.appendChild(side);app.appendChild(E.main);root.appendChild(app);
 }
@@ -1411,7 +1411,7 @@ function renderMain(){
   E.pin=h("div",{class:"mo-pin",hidden:true});
   E.main.appendChild(h("section",{class:"cv"},head,E.pin,E.msgs,E.bar,comp));
   mrgAnimateSection();roomPostRender(comp);
-  updateHead();updateBar();renderMsgs(true);updatePinBar();
+  updateHead();updateBar();renderMsgs(true);updatePinBar();syncPins();syncReacts();
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
 function updateHead(){
@@ -1495,12 +1495,63 @@ function msgEl(m){
     }
     if(m.body)b.appendChild(h("div",{class:"mo-t"},linkify(m.body)));
   }
+  if(!m.deleted&&!m.state){var rr=reactRow(m);if(rr)b.appendChild(rr)}
   var tick="";
   if(mine){tick=(isRoom(m.to)&&!m.state)?"":m.state==="sending"?" 🕓":m.state==="failed"?" ⚠":m.read?" ✓✓":" ✓"}
   b.appendChild(h("div",{class:"meta"},isPinned(S.open,m.id)?"📌 ":"",(m.edited?MRG.t("edited"):"")+MRG.fmt("time",m.ts),
     mine?h("span",{class:m.read&&!m.state?"rd":"",text:tick}):null));
   if(isRoom(m.to))decorateRoomMsg(b,m);
   return b;
+}
+
+/* ---------- واکنش‌ها ---------- */
+var REACTS=["👍","❤️","😂","🔥","😮","😢","👎"];
+function reactsOf(k,id){var a=((S.reacts||{})[k]||{})[String(id)];return Array.isArray(a)?a:[]}
+function myReact(k,id){var f=reactsOf(k,id).filter(function(x){return x.mine})[0];return f?f.e:""}
+function reactCall(k,msg,emoji){
+  var room=isRoom(k);
+  var ids=(S.msgs[k]||[]).filter(function(m){return !m.state&&!m.deleted}).map(function(m){return String(m.id)});
+  return call("mrg_react",{p_me:S.me.uid,p_peer:room?"":k,p_room:room?rid(k):"",p_ids:ids,p_msg:msg||null,p_emoji:emoji||null});
+}
+function applyReacts(k,map){
+  map=map||{};S.reacts=S.reacts||{};
+  if(JSON.stringify(map)===JSON.stringify(S.reacts[k]||{}))return;
+  S.reacts[k]=map;if(S.open===k)renderMsgs();
+}
+function syncReacts(){
+  if(!S||!S.started||!S.open||S.reactBusy||!(S.msgs[S.open]||[]).length)return;
+  var st=S,k=S.open,v=S.reactVer||0;S.reactBusy=true;
+  reactCall(k).then(function(r){
+    if(S!==st)return;S.reactBusy=false;
+    if(r.ok&&v===(S.reactVer||0))applyReacts(k,r.reactions);
+  });
+}
+/* زدن همان ایموجی، واکنش را برمی‌دارد */
+function react(m,emoji){
+  var st=S,k=S.open;if(!k)return;
+  S.reactVer=(S.reactVer||0)+1;
+  reactCall(k,String(m.id),myReact(k,m.id)===emoji?"":emoji).then(function(r){
+    if(S!==st)return;S.reactVer++;
+    if(!r.ok){var c=r.error&&r.error.code;toast(c==="nosetup"?T("reactNoSql"):errText(r));return}
+    applyReacts(k,r.reactions);
+  });
+}
+function reactRow(m){
+  var a=reactsOf(S.open,m.id);if(!a.length)return null;
+  return h("div",{class:"mo-reacts"},a.map(function(x){
+    return h("button",{type:"button",class:"mo-react"+(x.mine?" on":""),"aria-pressed":x.mine?"true":"false",
+      onclick:function(e){e.stopPropagation();react(m,x.e)}},x.e+" "+nf(x.n));
+  }));
+}
+function reactPicker(m){
+  if(!menuEl)return;
+  var cur=myReact(S.open,m.id);
+  menuEl.insertBefore(h("div",{class:"mo-pick"},REACTS.map(function(e){
+    return h("button",{type:"button",class:cur===e?"on":"","aria-label":e,onclick:function(){closeMenu();react(m,e)}},e);
+  })),menuEl.firstChild);
+  var r=menuEl.getBoundingClientRect();
+  menuEl.style.left=Math.max(8,Math.min(r.left,innerWidth-r.width-8))+"px";
+  menuEl.style.top=Math.max(8,Math.min(r.top,innerHeight-r.height-8))+"px";
 }
 
 /* ---------- منوی پیام ---------- */
@@ -1530,7 +1581,7 @@ function openMsgMenu(e,m){
     if(mine&&m.body!==undefined&&m.voice==null)items.push({label:MRG.t("edit"),fn:function(){startEdit(m)}});
     if(mine||(isRoom(m.to)&&roomMod(m.to)))items.push({label:MRG.t("del"),cls:"del",fn:function(){delMsg(m)}});
   }
-  if(items.length){e.stopPropagation();showMenu(e.clientX,e.clientY,items)}
+  if(items.length){e.stopPropagation();showMenu(e.clientX,e.clientY,items);if(!m.state)reactPicker(m)}
 }
 function startReply(m){
   S.edit=null;S.reply={id:m.id,from:m.from,text:m.deleted?"":(m.voice!=null?"🎤 "+T("voiceMsg"):(m.body||(m.file&&m.file.name)||""))};
@@ -2439,6 +2490,8 @@ function confirmDeleteChat(uid){
       if(S!==st)return;
       del.disabled=false;
       if(!r.ok){toast(errText(r));return}
+      if(b){pinCall(uid,"clear")}
+      else{var hide=lsGet("pinhide",{});hide[uid]=pinHidden(uid).concat(pinsOf(uid).map(function(p){return String(p.id)}));lsSet("pinhide",hide)}
       closeOv();dropChatLocal(uid);toast(T("chatDeleted"));
     });
   });
@@ -3280,7 +3333,9 @@ savedCount:function(n){return nf(n)+" مورد"},savedPh:"یادداشت بنو�
 savedNoneTitle:"هنوز چیزی ذخیره نکرده‌اید",
 savedNoneText:"روی هر پیام بزنید و «ذخیره در پیام‌های ذخیره‌شده» را انتخاب کنید، یا همین‌جا یادداشت بنویسید. این موارد فقط روی همین دستگاه نگهداری می‌شوند.",
 goToMsg:"رفتن به پیام",savedDel:"حذف از ذخیره‌شده‌ها",
-pinnedMsg:"پیام پین‌شده",pinned:"پیام پین شد (فقط برای شما نمایش داده می‌شود).",unpinned:"پین برداشته شد.",
+pinnedMsg:"پیام پین‌شده",pinned:"پیام برای همه پین شد.",
+clearSaved:"پاک کردن تاریخچه",clearSavedAsk:"همه‌ی پیام‌های ذخیره‌شده پاک شوند؟ این کار برگشت ندارد.",clearedSaved:"تاریخچه پاک شد.",
+pinNoSql:"برای پین مشترک، فایل mrgram-pins.sql را در Supabase اجرا کنید.",pinDenied:"در کانال فقط مدیرها می‌توانند پین کنند.",reactNoSql:"برای واکنش‌ها، فایل mrgram-reactions.sql را در Supabase اجرا کنید.",unpinned:"پین برداشته شد.",
 pinLimit:"حداکثر ۲۰ پیام را می‌توان پین کرد.",pinGone:"پیام پیدا نشد؛ ممکن است حذف شده یا خیلی قدیمی باشد."
 });
 Object.assign(D.en,{
@@ -3291,7 +3346,9 @@ savedCount:function(n){return nf(n)+(n===1?" item":" items")},savedPh:"Write a n
 savedNoneTitle:"Nothing saved yet",
 savedNoneText:"Tap any message and choose “Save to Saved Messages”, or write a note here. Items are stored on this device only.",
 goToMsg:"Go to message",savedDel:"Remove from saved",
-pinnedMsg:"Pinned message",pinned:"Message pinned (only you can see it).",unpinned:"Unpinned.",
+pinnedMsg:"Pinned message",pinned:"Message pinned for everyone.",
+clearSaved:"Clear history",clearSavedAsk:"Delete all saved messages? This can't be undone.",clearedSaved:"History cleared.",
+pinNoSql:"Run mrgram-pins.sql in Supabase to enable shared pins.",pinDenied:"Only channel admins can pin.",reactNoSql:"Run mrgram-reactions.sql in Supabase to enable reactions.",unpinned:"Unpinned.",
 pinLimit:"You can pin up to 20 messages.",pinGone:"Message not found; it may have been deleted or is too old."
 });
 var PIN_MAX=20,SAVED_MAX=300;
@@ -3308,40 +3365,59 @@ function canOpen(k){return isRoom(k)?!!roomById(rid(k)):!!U[k]}
 function srcName(k){if(isRoom(k)){var r=roomById(rid(k));return r?r.name:""}return dn(U[k])}
 
 /* --- پین --- */
-function pinsOf(k){
-  if(!S.pins){var v=lsGet("pins",{});S.pins=Array.isArray(v)?{}:v}
-  var a=S.pins[k];return Array.isArray(a)?a:[];
-}
+function pinsOf(k){var a=(S.pins||(S.pins={}))[k];return Array.isArray(a)?a:[]}
 function isPinned(k,id){return !!k&&!!S&&pinsOf(k).some(function(p){return p.id===id})}
-function sortedPins(k){return pinsOf(k).slice().sort(function(x,y){return x.ts-y.ts})}
-function dropPins(k){if(S&&S.pins&&S.pins[k]){delete S.pins[k];lsSet("pins",S.pins)}}
-function storePins(k,a){if(a.length)S.pins[k]=a;else delete S.pins[k];return lsSet("pins",S.pins)}
+function sortedPins(k){return pinsOf(k).slice().sort(function(x,y){return x.ts<y.ts?-1:(x.ts>y.ts?1:0)})}
+/* همه‌ی درخواست‌های پین از این‌جا می‌گذرند؛ مرجع، سرور است */
+function pinCall(k,op,item){
+  var room=isRoom(k);
+  return call("mrg_pins",{p_me:S.me.uid,p_peer:room?"":k,p_room:room?rid(k):"",p_op:op,p_item:item||null});
+}
+/* فهرست پین‌هایی که کاربر با «حذف گفتگو فقط برای خودم» پنهان کرده */
+function pinHidden(k){var v=lsGet("pinhide",{})[k];return Array.isArray(v)?v:[]}
+function applyPins(k,list){
+  var hide=pinHidden(k),a=(list||[]).filter(function(p){return hide.indexOf(String(p.id))<0});
+  if(JSON.stringify(a)===JSON.stringify(pinsOf(k)))return;
+  S.pins[k]=a;if(S.pinIdx)delete S.pinIdx[k];
+  if(S.open===k)renderMsgs();
+}
+function pinError(r){
+  var c=r.error&&r.error.code;
+  toast(c==="nosetup"?T("pinNoSql"):c==="denied"?T("pinDenied"):c==="limit"?T("pinLimit"):errText(r));
+}
+function syncPins(){
+  if(!S||!S.started||!S.open)return;
+  var st=S,k=S.open,v=S.pinVer||0;
+  if(S.pinBusy)return;S.pinBusy=true;
+  pinCall(k,"list").then(function(r){
+    if(S!==st)return;S.pinBusy=false;
+    /* اگر در این فاصله پین تغییر کرده، پاسخ قدیمی نادیده گرفته می‌شود */
+    if(r.ok&&v===(S.pinVer||0))applyPins(k,r.pins);
+  });
+}
+function pinWrite(k,op,item,msg){
+  var st=S;S.pinVer=(S.pinVer||0)+1;
+  pinCall(k,op,item).then(function(r){
+    if(S!==st)return;S.pinVer++;
+    if(!r.ok){pinError(r);return}
+    applyPins(k,r.pins);if(msg)toast(msg);
+  });
+}
 function togglePin(m){
   var k=S.open;if(!k)return;
-  var a=pinsOf(k).slice(),i=a.findIndex(function(p){return p.id===m.id});
-  if(i>=0){a.splice(i,1);toast(T("unpinned"))}
-  else{
-    if(a.length>=PIN_MAX){toast(T("pinLimit"));return}
-    a.push({id:m.id,tx:msgText(m).replace(/\s+/g," ").slice(0,120),by:m.from,ts:m.ts});
-    toast(T("pinned"));
-  }
-  storePins(k,a);
-  S.pinIdx=S.pinIdx||{};
-  var s=sortedPins(k),j=s.findIndex(function(p){return p.id===m.id});
-  if(j>=0)S.pinIdx[k]=j;else delete S.pinIdx[k];
-  renderMsgs();
+  if(isPinned(k,m.id)){unpinId(k,m.id);return}
+  if(pinsOf(k).length>=PIN_MAX){toast(T("pinLimit"));return}
+  var hide=lsGet("pinhide",{});
+  if(hide[k]){hide[k]=hide[k].filter(function(x){return x!==String(m.id)});lsSet("pinhide",hide)}
+  pinWrite(k,"add",{id:m.id,tx:msgText(m).replace(/\s+/g," ").slice(0,120),by:m.from,ts:m.ts},T("pinned"));
 }
-function unpinId(k,id){
-  storePins(k,pinsOf(k).filter(function(p){return p.id!==id}));
-  if(S.pinIdx)delete S.pinIdx[k];
-  toast(T("unpinned"));renderMsgs();
-}
+function unpinId(k,id){pinWrite(k,"remove",{id:id},T("unpinned"))}
+function dropPins(k){if(S&&S.pins)delete S.pins[k]}
 function updatePinBar(){
   var box=E.pin;if(!box||!S||!S.open)return;
-  var k=S.open,arr=S.msgs[k]||[],a=pinsOf(k);
-  var kept=a.filter(function(p){var m=arr.find(function(x){return x.id===p.id});return !(m&&m.deleted)});
-  if(kept.length!==a.length)storePins(k,kept);
-  var s=sortedPins(k);box.textContent="";
+  var k=S.open,arr=S.msgs[k]||[];
+  var s=sortedPins(k).filter(function(p){var m=arr.find(function(x){return x.id===p.id});return !(m&&m.deleted)});
+  box.textContent="";
   if(!s.length){box.hidden=true;return}
   S.pinIdx=S.pinIdx||{};
   var i=S.pinIdx[k];if(i==null||i<0||i>=s.length)i=s.length-1;S.pinIdx[k]=i;
@@ -3353,7 +3429,7 @@ function updatePinBar(){
   box.appendChild(h("button",{class:"ib",type:"button","aria-label":MRG.t("unpin"),title:MRG.t("unpin"),onclick:function(){unpinId(k,p.id)}},icon("close")));
 }
 function pinGo(k){
-  var s=sortedPins(k);if(!s.length)return;
+  var arr=S.msgs[k]||[],s=sortedPins(k).filter(function(p){var m=arr.find(function(x){return x.id===p.id});return !(m&&m.deleted)});if(!s.length)return;
   S.pinIdx=S.pinIdx||{};
   var i=S.pinIdx[k];if(i==null||i<0||i>=s.length)i=s.length-1;
   var p=s[i];S.pinIdx[k]=(i-1+s.length)%s.length;
@@ -3413,7 +3489,8 @@ function renderSaved(){
   var back=h("button",{class:"ib back mo-back",type:"button","aria-label":MRG.t("back")||"Back",onclick:closeSaved},icon("back"));
   var av=h("div",{class:"av mo-sav",style:"width:42px;height:42px"},icon("bookmark"));
   E.svSub=h("div",{class:"sub"});
-  var head=h("div",{class:"head"},back,av,h("div",{class:"head-info"},h("div",{class:"name",text:T("savedTitle")}),E.svSub));
+  var head=h("div",{class:"head"},back,av,h("div",{class:"head-info"},h("div",{class:"name",text:T("savedTitle")}),E.svSub),
+    h("button",{class:"btn g",type:"button",onclick:svClear},T("clearSaved")));
   E.svBox=h("div",{class:"msgs"});
   E.svTa=h("textarea",{rows:"1",maxlength:"4000",placeholder:T("savedPh"),"aria-label":T("savedPh"),oninput:svAuto,
     onkeydown:function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();svNote()}}});
@@ -3472,6 +3549,12 @@ function svDel(r){
   S.svl=svList().filter(function(x){return x.id!==r.id});
   svSave();paintSaved();renderSide();
 }
+function svClear(){
+  if(!svList().length||!window.confirm(T("clearSavedAsk")))return;
+  var old=S.svl;S.svl=[];
+  if(!svSave()){S.svl=old;return}
+  closeMenu();paintSaved();renderSide();toast(T("clearedSaved"));
+}
 function svNote(){
   var t=E.svTa?E.svTa.value.trim():"";if(!t)return;
   var a=svList();
@@ -3514,8 +3597,11 @@ document.addEventListener("mousedown",function(e){if(menuEl&&!menuEl.contains(e.
 document.addEventListener("visibilitychange",function(){if(S&&S.started&&document.visibilityState==="visible"){poll();markRead()}});
 window.addEventListener("online",function(){if(S&&S.started)poll()});
 setInterval(function(){if(S&&S.open)updateHead()},20000);
+setInterval(function(){if(document.visibilityState==="visible"){syncPins();syncReacts()}},3000);
+function brandName(){return MRG.lang()==="fa"?"مستر گرام":"MR GRAM"}
 MRG.subscribe(function(){
   if(!S||root.hidden)return;
+  if(E.name)E.name.textContent=brandName();
   var q=E.q?E.q.value:"";renderSide();
   if(S.open){var ta=E.ta?E.ta.value:"";renderMain();if(E.ta){E.ta.value=ta;autosize()}}else renderMain();
   if(E.q)E.q.value=q;
@@ -3529,6 +3615,26 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 @keyframes mrgSectionEnter{0%{opacity:0;transform:translate3d(0,14px,0) scale(.992);filter:blur(2px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
 .mrg-section-enter{animation:mrgSectionEnter .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:center top;will-change:opacity,transform}
 @media(prefers-reduced-motion:reduce){.mrg-section-enter{animation:none!important}}
+</style>
+
+<style id="mrg-react-css">
+.mo-reacts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mo-react{border:1px solid transparent;border-radius:99px;padding:1px 9px;font:inherit;font-size:13px;line-height:1.8;cursor:pointer;color:var(--ink);background:var(--hover)}
+.mo-react.on{border-color:var(--brand);color:var(--brand);font-weight:700}
+.menu .mo-pick{display:flex;gap:2px;padding:4px;border-bottom:1px solid var(--line)}
+.menu .mo-pick button{width:34px;height:34px;padding:0;flex:none;display:grid;place-items:center;font-size:20px;border-radius:50%;cursor:pointer}
+.menu .mo-pick button.on{background:var(--hover);box-shadow:inset 0 0 0 2px var(--brand)}
+@media(max-width:340px){.menu .mo-pick{flex-wrap:wrap;max-width:160px}}
+</style>
+<style id="mrg-name-css">
+/* اسم برنامه: نوار رنگی متحرک، با رنگ‌های جدا برای هر تم */
+.mrg-name{--n1:#1f6f78;--n2:#0e9fb5;--n3:#4f5bd5;display:inline-block;font-size:21px;font-weight:700;line-height:1.9;white-space:nowrap;color:var(--n1)}
+:root[data-theme=dark] .mrg-name{--n1:#5eead4;--n2:#7dd3fc;--n3:#c4b5fd}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .mrg-name{background:linear-gradient(100deg,var(--n1),var(--n2),var(--n3),var(--n2),var(--n1)) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:mrg-flow 5s linear infinite}
+}
+@keyframes mrg-flow{to{background-position:-250% 0}}
+@media(prefers-reduced-motion:reduce){.mrg-name{animation:none!important}}
 </style>
 
 </body>
