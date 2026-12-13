@@ -473,6 +473,74 @@ html[dir=ltr] .mo-back svg{transform:scaleX(-1)}html[dir=rtl] .mo-send svg{trans
 .mo-rsp{flex:1}
 .btn.mo-danger{background:var(--danger);color:#fff}
 .mo-chk{display:flex;gap:8px;align-items:center;margin-top:14px;cursor:pointer;font-size:14px}
+
+/* ===== گروه و کانال ===== */
+.sidebar{position:relative}
+.list{padding-bottom:88px}
+.menu{z-index:70}
+.mo-fab{position:absolute;inset-inline-end:16px;bottom:16px;z-index:6;width:56px;height:56px;border-radius:50%;background:var(--brand);color:var(--on);display:grid;place-items:center;box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 45%,transparent);transition:transform .15s,filter .15s}
+.mo-fab:hover{filter:brightness(1.08)}.mo-fab:active{transform:scale(.92)}
+.mo-fab svg{width:26px;height:26px}
+.mo-ro{padding:14px 16px;text-align:center;color:var(--muted);background:var(--panel);border-top:1px solid var(--line);font-size:14px}
+.mo-who{margin-bottom:1px;cursor:pointer}
+.mo-wide{width:min(440px,100%)}
+.mo-ltr{direction:ltr;text-align:left}
+.mo-ltrw{display:flex;align-items:center;gap:4px;direction:ltr;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding-inline:10px;min-height:42px}
+.mo-ltrw input{border:0!important;background:transparent!important;height:40px!important;padding:0 4px!important;flex:1;min-width:0;outline:0;margin:0!important}
+.mo-at,.mo-pre{color:var(--muted);white-space:nowrap;font-size:13px}
+.mo-hs{font-size:12.5px;min-height:18px;margin-top:4px;color:var(--muted)}.mo-hs.ok{color:#2a9d6a}.mo-hs.bad{color:var(--danger)}
+.mo-hint{font-size:12px;color:var(--muted);margin-top:2px}
+.mo-picker{display:grid;gap:6px}
+.mo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mo-chips:empty{display:none}
+.mo-chip{display:flex;align-items:center;gap:6px;background:var(--hover);border-radius:16px;padding:3px 4px 3px 10px;font-size:13px}
+.mo-chip .av{width:22px;height:22px;font-size:10px}
+.mo-chip button{width:20px;height:20px;border-radius:50%;line-height:1;color:var(--muted)}
+.mo-plist{max-height:180px;overflow:auto;border-radius:10px}
+.mo-pu{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;cursor:pointer}
+.mo-pu:hover,.mo-pu.on{background:var(--hover)}
+.mo-pu .av{width:34px;height:34px;font-size:13px}
+.mo-tick{color:var(--brand);font-weight:700;width:18px;text-align:center}
+.mo-memlist{max-height:260px;overflow:auto;padding-bottom:10px}
+.mo-mem{display:flex;align-items:center;gap:12px;padding:6px 20px}
+.mo-mem .mo-vm b{font-weight:500}
+.mo-role{font-size:11px;padding:1px 8px;border-radius:10px;background:var(--hover);color:var(--brand)}
+.mo-wrapacts{flex-wrap:wrap}.mo-wrapacts .btn{flex:1 1 40%}
+.mo-avp{cursor:pointer;display:grid;place-items:center}
+
+/* ===== انیمیشن‌های ورود ===== */
+@keyframes mo-fade{from{opacity:0}to{opacity:1}}
+@keyframes mo-card-in{from{opacity:0;transform:translateY(22px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes mo-zoom{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes mo-menu-in{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mo-toast-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes mo-item-in{from{opacity:0;transform:translateX(var(--mo-dx,-18px))}to{opacity:1;transform:none}}
+@keyframes mo-bubble-in{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes mo-app-in{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes mo-fab-in{from{opacity:0;transform:scale(.4) rotate(-40deg)}to{opacity:1;transform:none}}
+@keyframes mo-avin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes mo-slide-main{from{opacity:0;transform:translateX(var(--mo-sx,28px))}to{opacity:1;transform:none}}
+html[dir=rtl]{--mo-dx:18px;--mo-sx:-28px}
+html[dir=ltr]{--mo-dx:-18px;--mo-sx:28px}
+#mrgo .app{animation:mo-app-in .45s cubic-bezier(.2,.8,.25,1) both}
+.mo-ov{animation:mo-fade .2s ease both}
+.mo-ov .mo-card{animation:mo-card-in .3s cubic-bezier(.2,.8,.25,1) both}
+.mo-lb{animation:mo-fade .18s ease both}.mo-lb img{animation:mo-zoom .25s cubic-bezier(.2,.8,.25,1) both}
+.menu{animation:mo-menu-in .15s ease both;transform-origin:top}
+.toast,.ag-toast{animation:mo-toast-in .28s cubic-bezier(.2,.8,.25,1) both}
+.mo-sv{animation:mo-fade .2s ease both}.mo-sv-stage{animation:mo-zoom .28s cubic-bezier(.2,.8,.25,1) both}
+.item.mo-st{animation:mo-item-in .34s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--i,0)*32ms)}
+.b.mo-in{animation:mo-bubble-in .28s cubic-bezier(.2,.8,.3,1) both;animation-delay:var(--d,0ms);transform-origin:bottom}
+.mo-fab{animation:mo-fab-in .5s cubic-bezier(.2,.9,.3,1.2) .25s both}
+.head .av{animation:mo-avin .3s cubic-bezier(.2,.9,.3,1.2) both}
+.ib:active,.btn:active{transform:scale(.93)}
+.ib,.btn{transition:background .15s,transform .12s,filter .15s}
+@media (max-width:760px){.app.in .main>.mrg-section-enter{animation-name:mo-slide-main;animation-duration:.32s}}
+@media (prefers-reduced-motion:reduce){#mrgo *,.menu,.toast,.mo-ov,.mo-lb,.mo-sv{animation:none!important;transition:none!important}}
+.mo-off{display:none!important}
+.b.mo-gin{position:relative;margin-left:42px}
+.mo-gav{position:absolute;left:-42px;bottom:0;width:32px;height:32px;font-size:13px;cursor:pointer}
+.mo-chk .mo-hint{font-weight:400}
 </style></head>
   <body>
     <div id="mrgo" hidden></div>
@@ -1208,7 +1276,7 @@ function build(){
   E.list=h("ul",{class:"list"});E.tray=h("div",{class:"mo-tray"});
   var side=h("aside",{class:"sidebar"},
     h("div",{class:"side-head"},E.me,E.q,E.dots),E.tray,
-    h("div",{class:"brand"},"MR ",h("span",{text:"Gram"})),E.list);
+    h("div",{class:"brand"},"MR ",h("span",{text:"Gram"})),E.list,mkFab());
   E.main=h("main",{class:"main"});
   app.appendChild(side);app.appendChild(E.main);root.appendChild(app);
 }
@@ -1227,7 +1295,7 @@ function preview(m){
   return(m.from===S.me.uid?MRG.t("you"):"")+s;
 }
 function row(u,sub,time,badge,on,onclick){
-  var li=h("li",{class:"item"+(on?" on":""),role:"button",tabindex:"0",onclick:onclick,
+  var li=h("li",{class:"item"+(on?" on":""),"data-k":u.uid,role:"button",tabindex:"0",onclick:onclick,
     onkeydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();onclick()}}},
     avatar(u.uid),
     h("div",{class:"mt"},
@@ -1235,18 +1303,19 @@ function row(u,sub,time,badge,on,onclick){
       h("div",{class:"row"},h("span",{class:"sub",text:sub}),badge?h("span",{class:"badge",text:badge}):null)));
   return li;
 }
-function renderSide(){
+function renderSide0(){
   if(!S||!E.list)return;
   var q=S.q.trim(),ql=q.replace(/^@+/,"").toLowerCase();
   E.list.textContent="";E.q.placeholder=T("searchUsers");paintMe();renderTray();
   if(!q){
-    if(!S.chats.length)E.list.appendChild(h("li",{class:"empty"},h("h2",{text:T("noChatsTitle")}),T("noChatsText")));
-    S.chats.forEach(function(c){E.list.appendChild(chatItem(c))});
+    var mrgAll=allItems();
+    if(!mrgAll.length)E.list.appendChild(h("li",{class:"empty"},h("h2",{text:T("noChatsTitle")}),T("noChatsText")));
+    mrgAll.forEach(function(it){E.list.appendChild(it.r?roomItem(it.r):chatItem(it.c))});
     return;
   }
   var mine=S.chats.filter(function(c){var u=c.peer;return(u.username||"").toLowerCase().indexOf(ql)>-1||dn(u).toLowerCase().indexOf(ql)>-1});
   if(mine.length){E.list.appendChild(sect(T("chatsHdr")));mine.forEach(function(c){E.list.appendChild(chatItem(c))})}
-  E.list.appendChild(sect(T("people")));
+  roomSearchRows();E.list.appendChild(sect(T("people")));
   if(S.res===null)E.list.appendChild(note(T("searching")));
   else{
     var r=S.res.filter(function(u){return!mine.some(function(c){return c.peer.uid===u.uid})});
@@ -1269,8 +1338,8 @@ var qt=null,qseq=0;
 function onQ(){
   S.q=E.q.value;clearTimeout(qt);
   var q=S.q.trim().replace(/^@+/,"");
-  if(!q){S.res=null;renderSide();return}
-  S.res=null;renderSide();
+  if(!q){S.res=null;S.rres=null;renderSide();return}
+  S.res=null;roomSearch(q);renderSide();
   var my=++qseq,st=S;
   qt=setTimeout(function(){
     call("mrg_search",{p_q:q}).then(function(r){
@@ -1285,6 +1354,7 @@ function onQ(){
 /* ---------- گفتگو ---------- */
 function openChat(uid){
   if(!U[uid])return;
+  S.seen={};
   if(R)stopRec(false);
   S.open=uid;S.reply=null;S.edit=null;S.pf=null;
   var fresh=!S.msgs[uid];
@@ -1322,13 +1392,13 @@ function renderMain(){
   E.micBtn=h("button",{class:"ib send",type:"button","aria-label":T("voiceMsg"),title:T("voiceMsg"),onclick:startRec},icon("mic"));
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
   E.main.appendChild(h("section",{class:"cv"},head,E.msgs,E.bar,comp));
-  mrgAnimateSection();
+  mrgAnimateSection();roomPostRender(comp);
   updateHead();updateBar();renderMsgs(true);
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
 function updateHead(){
   if(!S||!S.open||!E.hName)return;
-  var u=U[S.open];E.hName.textContent=dn(u);E.hSub.textContent=seenText(u);
+  var u=U[S.open];E.hName.textContent=dn(u);E.hSub.textContent=isRoom(S.open)?roomSub(S.open):seenText(u);
 }
 function autosize(){E.ta.style.height="auto";E.ta.style.height=Math.min(E.ta.scrollHeight,140)+"px";updateComp()}
 function onKey(e){
@@ -1346,6 +1416,7 @@ function onScroll(){
   }
 }
 function loadHistory(uid,before,prepend){
+  if(isRoom(uid)){loadRoomHistory(uid,before,prepend);return}
   var st=S;S.loadingOlder=true;
   call("mrg_history",{p_peer:uid,p_before:before||0,p_limit:40}).then(function(r){
     if(S!==st)return;
@@ -1371,11 +1442,11 @@ function renderMsgs(mode){
   var ph=box.scrollHeight,pt=box.scrollTop;
   box.textContent="";
   if(!arr.length&&!S.loadingOlder)box.appendChild(h("div",{class:"empty"},h("h2",{text:MRG.t("noMsgYet")}),MRG.t("writeFirst")));
-  var last="";
+  var last="",mrgN=0;
   arr.forEach(function(m){
     var d=new Date(m.ts).toDateString();
     if(d!==last){last=d;box.appendChild(h("div",{class:"day",text:dayLabel(m.ts)}))}
-    box.appendChild(msgEl(m));
+    var mrgEl=msgEl(m);if(!(S.seen||(S.seen={}))[m.id]){S.seen[m.id]=1;mrgEl.classList.add("mo-in");mrgEl.style.setProperty("--d",Math.min(mrgN++,12)*22+"ms")}box.appendChild(mrgEl);
   });
   if(mode==="prepend")box.scrollTop=box.scrollHeight-ph+pt;
   else if(near)box.scrollTop=box.scrollHeight;
@@ -1406,9 +1477,10 @@ function msgEl(m){
     if(m.body)b.appendChild(h("div",{class:"mo-t"},linkify(m.body)));
   }
   var tick="";
-  if(mine){tick=m.state==="sending"?" 🕓":m.state==="failed"?" ⚠":m.read?" ✓✓":" ✓"}
+  if(mine){tick=(isRoom(m.to)&&!m.state)?"":m.state==="sending"?" 🕓":m.state==="failed"?" ⚠":m.read?" ✓✓":" ✓"}
   b.appendChild(h("div",{class:"meta"},(m.edited?MRG.t("edited"):"")+MRG.fmt("time",m.ts),
     mine?h("span",{class:m.read&&!m.state?"rd":"",text:tick}):null));
+  if(isRoom(m.to))decorateRoomMsg(b,m);
   return b;
 }
 
@@ -1435,7 +1507,7 @@ function openMsgMenu(e,m){
     if(m.body)items.push({label:MRG.t("copy"),fn:function(){
       (navigator.clipboard?navigator.clipboard.writeText(m.body):Promise.reject()).catch(function(){toast(MRG.t("copyFail"))})}});
     if(mine&&m.body!==undefined&&m.voice==null)items.push({label:MRG.t("edit"),fn:function(){startEdit(m)}});
-    if(mine)items.push({label:MRG.t("del"),cls:"del",fn:function(){delMsg(m)}});
+    if(mine||(isRoom(m.to)&&roomMod(m.to)))items.push({label:MRG.t("del"),cls:"del",fn:function(){delMsg(m)}});
   }
   if(items.length){e.stopPropagation();showMenu(e.clientX,e.clientY,items)}
 }
@@ -1449,7 +1521,7 @@ function startEdit(m){
 function delMsg(m){
   if(!window.confirm(T("confirmDel")))return;
   var st=S;
-  call("mrg_delete",{p_id:m.id}).then(function(r){
+  (isRoom(m.to)?gcall("mrg_g_delete",{p_id:m.id}).then(function(r){if(r.ok&&r.message)normMsg(r.message,rid(m.to));return r}):call("mrg_delete",{p_id:m.id})).then(function(r){
     if(S!==st)return;
     if(!r.ok){toast(errText(r));return}
     upsert(m.to,r.message);if(S.open===m.to)renderMsgs();bumpChat(r.message,true);
@@ -1535,7 +1607,7 @@ function send(){
 }
 function transmit(m){
   var p=m._p,st=S;m.state="sending";renderMsgs();
-  (p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id}):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id})).then(function(r){
+  sendCall(m,p).then(function(r){
     if(S!==st)return;
     if(r.ok&&r.message){
       var sm=r.message;
@@ -1550,13 +1622,14 @@ function commitEdit(text){
   if(!m||(!text&&!m.file))return;
   S.edit=null;E.ta.value="";autosize();updateBar();
   if(text===m.body)return;
-  call("mrg_edit",{p_id:id,p_body:text}).then(function(r){
+  (isRoom(peer)?gcall("mrg_g_edit",{p_id:id,p_body:text}).then(function(r){if(r.ok&&r.message)normMsg(r.message,rid(peer));return r}):call("mrg_edit",{p_id:id,p_body:text})).then(function(r){
     if(S!==st)return;
     if(!r.ok){toast(errText(r));return}
     upsert(peer,r.message);bumpChat(r.message,true);if(S.open===peer)renderMsgs();
   });
 }
 function bumpChat(m,onlyIfLast){
+  if(isRoom(m.to)){bumpRoom(m,onlyIfLast);return}
   var peer=m.from===S.me.uid?m.to:m.from,c=chatOf(peer);
   if(c){
     if(onlyIfLast&&c.last.id!==m.id)return;
@@ -1570,7 +1643,7 @@ function bumpChat(m,onlyIfLast){
 /* ---------- فایل‌ها و تصاویر ---------- */
 function getFile(f){
   if(FILES[f.id])return Promise.resolve(FILES[f.id]);
-  return call("mrg_get_file",{p_id:f.id}).then(function(r){
+  return call(f.room?"mrg_g_get_file":"mrg_get_file",f.room?{p_id:f.id,p_room:f.room,p_me:S.me.uid}:{p_id:f.id}).then(function(r){
     if(!r.ok||!r.data)throw new Error(errText(r));
     var bin=atob(r.data),n=bin.length,u8=new Uint8Array(n);
     for(var i=0;i<n;i++)u8[i]=bin.charCodeAt(i);
@@ -1599,8 +1672,9 @@ function openImage(m){
 
 /* ---------- پروفایل ---------- */
 var ovEl=null;
-function closeOv(){if(ovEl){ovEl.remove();ovEl=null}}
+function closeOv(){if(ovEl){ovEl.remove();ovEl=null}if(S)S.infoPaint=null}
 function showProfile(uid){
+  if(isRoom(uid)){showRoomInfo(rid(uid));return}
   closeOv();closeMenu();
   var mine=uid===S.me.uid,u=U[uid]||S.me;
   var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}});
@@ -1671,7 +1745,7 @@ function openMenu(){
   var r=E.dots.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
   showMenu(rtl?r.left:r.right-170,r.bottom+4,[
     {label:T("myProfile"),fn:function(){showProfile(S.me.uid)}},
-    {label:T("addStory"),fn:openCompose},
+    {label:T("addStory"),fn:openCompose},{label:T("gNewGroup"),fn:function(){openCreate("group")}},{label:T("gNewChannel"),fn:function(){openCreate("channel")}},{label:T("gJoin"),fn:openJoinPrompt},
     {label:MRG.t("themeToggle"),fn:function(){
       var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
       document.documentElement.dataset.theme=n;try{localStorage.setItem("mrgram-theme",n)}catch(e){}}},
@@ -1682,11 +1756,12 @@ function openMenu(){
 
 /* ---------- همگام‌سازی (polling) ---------- */
 function updateTitle(){
-  var n=0;S.chats.forEach(function(c){n+=c.unread||0});
+  var n=0;S.chats.forEach(function(c){n+=c.unread||0});(S.rooms||[]).forEach(function(r){n+=r.unread||0});
   document.title=(n?"("+n+") ":"")+"MR Gram";
 }
 function markRead(){
   if(!S||!S.open||document.visibilityState!=="visible")return;
+  if(isRoom(S.open)){roomMarkRead();return}
   var a=S.msgs[S.open]||[],c=chatOf(S.open);
   var has=a.some(function(m){return m.to===S.me.uid&&!m.read&&!m.deleted&&!m.state});
   if(!has&&!(c&&c.unread))return;
@@ -1703,7 +1778,7 @@ function poll(){
   if(!S||!S.started)return;
   if(S.busy){schedule();return}
   var st=S;S.busy=true;clearTimeout(S.timer);
-  call("mrg_poll",{p_since:S.cursor,p_peer:S.open||""}).then(function(r){
+  call("mrg_poll",{p_since:S.cursor,p_peer:(S.open&&!isRoom(S.open)?S.open:"")}).then(function(r){
     if(S!==st)return;
     S.busy=false;
     if(r.ok)applyPoll(r);
@@ -1742,7 +1817,7 @@ function boot(){
       toast(errText(r));S.timer=setTimeout(boot,5000);return;
     }
     S.chats=r.chats||[];S.cursor=r.cursor||0;S.chats.forEach(function(c){mergeUser(c.peer)});
-    S.started=true;renderSide();updateTitle();schedule();loadTray();
+    S.started=true;renderSide();updateTitle();schedule();loadTray();roomsBoot();
     clearInterval(trayIv);trayIv=setInterval(function(){if(document.visibilityState==="visible")loadTray()},30000);
   });
 }
@@ -2318,6 +2393,7 @@ function sendVoice(peer,blob,ms,data,type){
 
 /* ---------- حذف گفتگو ---------- */
 function headMenu(e){
+  if(isRoom(S.open)){roomHeadMenu(e);return}
   var r=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl",uid=S.open;
   showMenu(rtl?r.left:r.right-170,r.bottom+4,[
     {label:T("viewProfile"),fn:function(){showProfile(uid)}},
@@ -2353,12 +2429,832 @@ function dropChatLocal(uid){
   renderSide();updateTitle();
 }
 
+/* ===================================================================
+   گروه و کانال (Groups & Channels)
+   هر گروه/کانال در سمت کاربر با کلید «r:<id>» مثل یک گفتگوی عادی باز می‌شود
+   و از همان بخش پیام‌ها، ویس، فایل، پاسخ، ویرایش و حذف استفاده می‌کند.
+   =================================================================== */
+Object.assign(D.fa,{
+gNewGroup:"گروه جدید",gNewChannel:"کانال جدید",gJoin:"پیوستن با لینک یا شناسه",
+gGroup:"گروه",gChannel:"کانال",gRooms:"گروه‌ها و کانال‌ها",gChannels:"کانال‌ها",gInfo:"اطلاعات",
+gNameGroupPh:"نام گروه",gNameChannelPh:"نام کانال",gBio:"توضیحات (بیو)",gBioPh:"چند کلمه درباره‌ی این مورد (اختیاری)",
+gHandle:"شناسه‌ی کانال",gHandleHint:"۵ تا ۳۲ کاراکتر: حروف انگلیسی کوچک، عدد و _ (با حرف شروع شود). کانال با همین شناسه پیدا می‌شود.",
+gHandleFree:"این شناسه آزاد است.",gHandleTaken:"این شناسه قبلاً گرفته شده است.",gHandleBad:"شناسه معتبر نیست.",gChecking:"در حال بررسی…",
+gInvite:"لینک دعوت",gInviteHint:"۶ تا ۳۲ کاراکتر: حروف انگلیسی، عدد، _ و -. هر کسی این لینک را داشته باشد می‌تواند عضو شود.",gRegen:"کد تازه",
+gCopyLink:"کپی لینک",gCopied:"کپی شد.",gPhotoAdd:"افزودن عکس",gPhotoRm:"حذف عکس",
+gMembersAdd:"افزودن عضو",gSearchUser:"جستجوی نام کاربری برای افزودن (اختیاری)…",
+gCreate:"ساخت",gSave:"ذخیره",gEditInfo:"ویرایش اطلاعات",gLeave:"ترک",gDeleteRoom:"حذف برای همه",gJoinBtn:"پیوستن",
+gOwner:"مالک",gAdmin:"ادمین",gMakeAdmin:"ادمین کردن",gRemoveAdmin:"برداشتن ادمینی",gRemoveMember:"حذف از لیست",
+gMembersN:function(n){return nf(n)+" عضو"},gSubsN:function(n){return nf(n)+" دنبال‌کننده"},
+gMembersTitle:"اعضا",gSubsTitle:"دنبال‌کننده‌ها",
+gOnlyAdmins:"فقط مالک و ادمین‌ها می‌توانند در این کانال پست بگذارند.",
+gJoinTitle:"پیوستن با لینک یا شناسه",gJoinPh:"لینک دعوت گروه یا @شناسه‌ی کانال",gJoinGo:"ادامه",
+gConfirmLeave:"از اینجا خارج می‌شوید؟",gConfirmDelete:"برای همه حذف شود؟ پیام‌ها و اعضا از بین می‌روند و این کار برگشت‌پذیر نیست.",gConfirmRemove:"این عضو حذف شود؟",
+gCreated:"ساخته شد.",gJoined:"عضو شدید.",gLeft:"خارج شدید.",gDeleted:"حذف شد.",gAdded:"عضو اضافه شد.",gUpdated:"تغییرات ذخیره شد.",gRemoved:"دیگر عضو این گفتگو نیستید.",
+gNoSetup:"گروه و کانال هنوز روی سرور فعال نشده؛ فایل mr-gram-groups.sql را یک‌بار در Supabase › SQL Editor اجرا کنید.",
+gLinkRow:"پیوستن به گروه با این لینک",gSearchHint:"برای ساخت گروه یا کانال، دکمه‌ی + را بزنید.",
+noChatsText:"نام کاربری یک نفر را جستجو کنید و پیام بدهید، یا با دکمه‌ی + گروه یا کانال بسازید.",
+gPerms:"دسترسی‌ها و تنظیمات",gPermsMembers:"اعضای عادی می‌توانند:",gPermText:"ارسال پیام متنی",gPermMedia:"ارسال عکس و فایل",gPermVoice:"ارسال پیام صوتی",
+gHistory:"نمایش پیام‌های قبلی به عضو جدید",gHistoryHint:"اگر خاموش باشد، عضو جدید فقط پیام‌های بعد از ورودش را می‌بیند.",
+gChannelPermNote:"در کانال فقط مالک و ادمین‌ها پست می‌گذارند.",gAdminPermsTitle:"دسترسی‌های ادمین",gEditAdmin:"ویرایش دسترسی ادمین",
+aEdit:"ویرایش اطلاعات",aPost:"ارسال پست",aDelete:"حذف پیام دیگران",aAdd:"افزودن عضو",aRemove:"حذف عضو",aSettings:"تنظیم دسترسی‌ها و نمایش پیام‌های قبلی",
+gTransfer:"انتقال مالکیت",gConfirmTransfer:"مالکیت به این کاربر منتقل شود؟ شما ادمین می‌شوید و خودتان نمی‌توانید آن را پس بگیرید.",gTransferred:"مالکیت منتقل شد.",
+gStaffTitle:"مالک و ادمین‌ها",gNoSend:"ارسال پیام برای اعضا غیرفعال است.",gNoText:"ارسال متن غیرفعال است",
+e_g_auth:"تأیید حساب برای گروه‌ها ممکن نشد؛ صفحه را دوباره بارگذاری کنید.",e_g_name:"نام باید بین ۱ تا ۶۰ کاراکتر باشد.",
+e_g_bio:"توضیحات حداکثر ۳۰۰ کاراکتر است.",e_g_handle:"شناسه معتبر نیست (۵ تا ۳۲ کاراکتر؛ a-z، عدد، _ و با حرف شروع شود).",
+e_g_taken:"این شناسه یا لینک قبلاً استفاده شده است.",e_g_invite:"کد لینک معتبر نیست (۶ تا ۳۲ کاراکتر: حروف انگلیسی، عدد، _ و -).",
+e_g_forbidden:"شما اجازه‌ی این کار را ندارید.",e_g_notfound:"پیدا نشد؛ لینک یا شناسه را بررسی کنید.",e_g_full:"ظرفیت تکمیل است.",
+e_g_already:"این کاربر قبلاً عضو است.",e_g_owner:"مالک نمی‌تواند خارج شود؛ باید آن را حذف کند.",e_g_limit:"به سقف تعداد مجاز رسیده‌اید."
+});
+Object.assign(D.en,{
+gNewGroup:"New group",gNewChannel:"New channel",gJoin:"Join with link or ID",
+gGroup:"Group",gChannel:"Channel",gRooms:"Groups & channels",gChannels:"Channels",gInfo:"Info",
+gNameGroupPh:"Group name",gNameChannelPh:"Channel name",gBio:"Description (bio)",gBioPh:"A few words about it (optional)",
+gHandle:"Channel ID",gHandleHint:"5–32 characters: lowercase letters, numbers and _ (start with a letter). People find the channel with this ID.",
+gHandleFree:"This ID is available.",gHandleTaken:"This ID is already taken.",gHandleBad:"This ID isn't valid.",gChecking:"Checking…",
+gInvite:"Invite link",gInviteHint:"6–32 characters: letters, numbers, _ and -. Anyone with the link can join.",gRegen:"New code",
+gCopyLink:"Copy link",gCopied:"Copied.",gPhotoAdd:"Add photo",gPhotoRm:"Remove photo",
+gMembersAdd:"Add members",gSearchUser:"Search a username to add (optional)…",
+gCreate:"Create",gSave:"Save",gEditInfo:"Edit info",gLeave:"Leave",gDeleteRoom:"Delete for everyone",gJoinBtn:"Join",
+gOwner:"Owner",gAdmin:"Admin",gMakeAdmin:"Make admin",gRemoveAdmin:"Remove admin",gRemoveMember:"Remove",
+gMembersN:function(n){return nf(n)+(n===1?" member":" members")},gSubsN:function(n){return nf(n)+(n===1?" subscriber":" subscribers")},
+gMembersTitle:"Members",gSubsTitle:"Subscribers",
+gOnlyAdmins:"Only the owner and admins can post in this channel.",
+gJoinTitle:"Join with link or ID",gJoinPh:"Group invite link or @channelID",gJoinGo:"Continue",
+gConfirmLeave:"Leave this chat?",gConfirmDelete:"Delete for everyone? Messages and members will be lost. This can't be undone.",gConfirmRemove:"Remove this member?",
+gCreated:"Created.",gJoined:"You joined.",gLeft:"You left.",gDeleted:"Deleted.",gAdded:"Member added.",gUpdated:"Changes saved.",gRemoved:"You're no longer in this chat.",
+gNoSetup:"Groups and channels aren't enabled on the server yet. Run mr-gram-groups.sql once in Supabase › SQL Editor.",
+gLinkRow:"Join the group with this link",gSearchHint:"Tap + to create a group or channel.",
+noChatsText:"Search a username and send a message, or tap + to create a group or channel.",
+gPerms:"Permissions & settings",gPermsMembers:"Regular members can:",gPermText:"Send text messages",gPermMedia:"Send photos and files",gPermVoice:"Send voice messages",
+gHistory:"Show earlier messages to new members",gHistoryHint:"When off, new members only see messages sent after they joined.",
+gChannelPermNote:"In channels only the owner and admins can post.",gAdminPermsTitle:"Admin permissions",gEditAdmin:"Edit admin permissions",
+aEdit:"Edit info",aPost:"Post messages",aDelete:"Delete others' messages",aAdd:"Add members",aRemove:"Remove members",aSettings:"Change permissions and history visibility",
+gTransfer:"Transfer ownership",gConfirmTransfer:"Transfer ownership to this user? You become an admin and can't take it back yourself.",gTransferred:"Ownership transferred.",
+gStaffTitle:"Owner & admins",gNoSend:"Members can't send messages here.",gNoText:"Text is disabled",
+e_g_auth:"Couldn't verify your account for groups; please reload the page.",e_g_name:"The name must be 1–60 characters.",
+e_g_bio:"The description can be at most 300 characters.",e_g_handle:"Invalid ID (5–32 characters; a-z, numbers, _ and must start with a letter).",
+e_g_taken:"This ID or link is already in use.",e_g_invite:"Invalid link code (6–32 characters: letters, numbers, _ and -).",
+e_g_forbidden:"You don't have permission to do that.",e_g_notfound:"Not found; check the link or ID.",e_g_full:"It's full.",
+e_g_already:"This user is already a member.",e_g_owner:"The owner can't leave; delete it instead.",e_g_limit:"You've reached the limit."
+});
+IC.plus='<path d="M12 5v14M5 12h14"/>';
+IC.refresh='<path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/>';
+IC.copy='<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>';
+
+/* ---------- ابزارها ---------- */
+function isRoom(k){return typeof k==="string"&&k.charAt(0)==="r"&&k.charAt(1)===":"}
+function rid(k){return k.slice(2)}
+function rkey(id){return "r:"+id}
+function roomById(id){var a=(S&&S.rooms)||[];for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
+function has(r,p){return r.role==="owner"||(r.role==="admin"&&!!(r.ap&&r.ap[p]))}
+function canManage(r){return r.role==="owner"||r.role==="admin"}
+function canPost(r){
+  if(r.kind==="channel")return has(r,"post");
+  if(r.role!=="member")return true;
+  var p=r.perms||{};return p.text!==false||p.media!==false||p.voice!==false;
+}
+function postSig(r){return(r.role||"")+JSON.stringify(r.perms||{})+JSON.stringify(r.ap||{})}
+function roomMod(key){var r=roomById(rid(key));return!!r&&has(r,"delete_msgs")}
+function gcall(fn,args){args=args||{};args.p_me=S.me.uid;return call(fn,args)}
+function gErr(r){
+  if(r.error&&r.error.code==="nosetup"){S.noRooms=true;return T("gNoSetup")}
+  return errText(r);
+}
+function baseUrl(){return location.href.split(/[?#]/)[0]}
+function linkFor(r){return r.kind==="channel"?baseUrl()+"?c="+r.handle:baseUrl()+"?join="+(r.invite||"")}
+function randCode(){
+  var a=new Uint8Array(12),s="";crypto.getRandomValues(a);
+  for(var i=0;i<a.length;i++)s+="abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i]%32);
+  return s;
+}
+function copyText(t){
+  var ok=function(){toast(T("gCopied"))},bad=function(){toast(MRG.t("copyFail"))};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,bad);return}
+  try{var ta=h("textarea",{style:"position:fixed;opacity:0"});ta.value=t;document.body.appendChild(ta);ta.select();
+    var r=document.execCommand("copy");ta.remove();r?ok():bad()}catch(e){bad()}
+}
+function btn(label,fn,cls){return h("button",{class:"btn"+(cls?" "+cls:""),type:"button",onclick:fn},label)}
+function dlg(wide){
+  closeOv();closeMenu();
+  var card=h("div",{class:"mo-card mo-form mo-wide",role:"dialog","aria-modal":"true",style:"padding:20px"});
+  var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},card);
+  document.body.appendChild(o);ovEl=o;return card;
+}
+
+/* ---------- وضعیت گروه‌ها ---------- */
+function mergeRoom(m){
+  var k=rkey(m.id);
+  U[k]=Object.assign(U[k]||{},{uid:k,first:m.name,last:"",username:m.handle||"",room:m.id,kind:m.kind});
+  needRoomAv(m.id,m.av);
+}
+var rq={},rpend={},rat=null;
+function needRoomAv(id,ver){
+  var k=rkey(id),c=AV[k];
+  if(!ver){AV[k]={v:0,a:""};return}
+  if((c&&c.v===ver)||rpend[id]===ver)return;
+  rq[id]=ver;clearTimeout(rat);rat=setTimeout(flushRoomAv,40);
+}
+function flushRoomAv(){
+  var ids=Object.keys(rq).slice(0,20);if(!ids.length||!S)return;
+  ids.forEach(function(i){rpend[i]=rq[i];delete rq[i]});
+  var st=S;
+  gcall("mrg_g_avatars",{p_rooms:ids}).then(function(r){
+    ids.forEach(function(i){delete rpend[i]});
+    if(S!==st||!r.ok)return;
+    ids.forEach(function(i){var a=r.avatars&&r.avatars[i];AV[rkey(i)]=a&&DATA_RE.test(a.a||"")?{v:a.v,a:a.a}:{v:(a&&a.v)||0,a:""}});
+    saveAv();paintAll();
+  });
+  if(Object.keys(rq).length)rat=setTimeout(flushRoomAv,40);
+}
+function normMsg(m,room){m.to=rkey(room);m.room=room;m.read=true;if(m.file)m.file.room=room;return m}
+var uq={};
+function ensureSenders(arr){
+  if(!S)return;var need=[];
+  arr.forEach(function(u){if(u&&u!==S.me.uid&&!U[u]&&!uq[u]&&need.indexOf(u)<0)need.push(u)});
+  if(!need.length)return;
+  need=need.slice(0,50);need.forEach(function(u){uq[u]=1});
+  var st=S;
+  gcall("mrg_g_users",{p_uids:need}).then(function(r){
+    need.forEach(function(u){delete uq[u]});
+    if(S!==st||!r.ok)return;
+    var got={};(r.users||[]).forEach(function(u){got[u.uid]=1;mergeUser(u)});
+    need.forEach(function(u){if(!got[u]&&!U[u])U[u]={uid:u,username:"",first:"—",last:""}});
+    refreshRoomViews();
+  });
+}
+function refreshRoomViews(){
+  if(!S)return;
+  renderSide();
+  if(isRoom(S.open)){updateHead();renderMsgs()}
+  if(S.infoPaint)S.infoPaint();
+}
+function roomSub(k){
+  var r=roomById(rid(k));if(!r)return"";
+  return r.kind==="channel"?(r.handle?"@"+r.handle+" · ":"")+T("gSubsN",r.count):T("gMembersN",r.count);
+}
+function roomPreview(r){
+  var m=r.last;
+  if(!m)return r.kind==="channel"?T("gChannel"):T("gGroup");
+  var who="";
+  if(r.kind==="group"){
+    if(m.from===S.me.uid)who=MRG.t("you");
+    else{var u=U[m.from];who=u?(u.first||(u.username?"@"+u.username:""))+": ":""}
+  }
+  var body=m.deleted?T("deleted"):m.voice!=null?"🎤 "+T("voiceMsg"):m.file?((isImg(m.file)?"🖼 ":"📎 ")+(m.body||m.file.name)):m.body;
+  return(m.deleted?"":who)+body;
+}
+function allItems(){
+  var a=[];
+  S.chats.forEach(function(c){a.push({c:c,t:(c.last&&c.last.ts)||0})});
+  (S.rooms||[]).forEach(function(r){a.push({r:r,t:r.last?r.last.ts:(r.created||0)})});
+  a.sort(function(x,y){return y.t-x.t});return a;
+}
+function roomItem(r){
+  var k=rkey(r.id),u=U[k]||{uid:k,first:r.name};
+  var li=row(u,roomPreview(r),r.last?shortTime(r.last.ts):"",r.unread?nf(r.unread):0,S.open===k,function(){openChat(k)});
+  var nm=li.querySelector(".name");if(nm)nm.textContent=(r.kind==="channel"?"📢 ":"👥 ")+r.name;
+  var menu=function(x,y){li.dataset.lp="1";showMenu(x,y,[
+    {label:T("gInfo"),fn:function(){showRoomInfo(r.id)}},
+    r.role==="owner"?{label:T("gDeleteRoom"),cls:"del",fn:function(){confirmRoom("delete",r.id)}}:{label:T("gLeave"),cls:"del",fn:function(){confirmRoom("leave",r.id)}}])};
+  li.addEventListener("click",function(e){if(li.dataset.lp){delete li.dataset.lp;e.stopImmediatePropagation();e.preventDefault()}},true);
+  li.addEventListener("contextmenu",function(e){e.preventDefault();menu(e.clientX,e.clientY)});
+  var lt=null;
+  li.addEventListener("touchstart",function(e){var t=e.touches[0];lt=setTimeout(function(){lt=null;menu(t.clientX,t.clientY)},600)},{passive:true});
+  ["touchend","touchmove","touchcancel"].forEach(function(n){li.addEventListener(n,function(){clearTimeout(lt)})});
+  return li;
+}
+function addRoomLocal(meta,avData){
+  if(avData!==undefined)AV[rkey(meta.id)]={v:meta.av,a:avData};
+  S.rooms=(S.rooms||[]).filter(function(x){return x.id!==meta.id});
+  S.rooms.unshift(meta);mergeRoom(meta);saveAv();paintAll();renderSide();
+}
+function dropRoomLocal(id){
+  var k=rkey(id);
+  S.rooms=(S.rooms||[]).filter(function(x){return x.id!==id});
+  delete S.msgs[k];delete S.more[k];delete S.rseq[id];
+  if(S.open===k){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain()}
+  closeOv();renderSide();updateTitle();
+}
+
+/* ---------- نوار کناری ---------- */
+function renderSide(){renderSide0();animList()}
+function animList(){
+  if(!S||!E.list)return;
+  var mode=S.q&&S.q.trim()?"s":"l";
+  if(S.lmode!==mode){S.lmode=mode;S.lseen={}}
+  var seen=S.lseen||(S.lseen={}),i=0;
+  [].forEach.call(E.list.children,function(li){
+    var k=li.dataset&&li.dataset.k;if(!k)return;
+    if(!seen[k]){seen[k]=1;li.style.setProperty("--i",Math.min(i++,10));li.classList.add("mo-st")}
+  });
+}
+function mkFab(){
+  return h("button",{class:"mo-fab",type:"button","aria-label":T("gNewGroup"),title:T("gNewGroup"),onclick:function(e){
+    var r=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
+    showMenu(rtl?r.left:r.right-190,Math.max(8,r.top-150),[
+      {label:"👥  "+T("gNewGroup"),fn:function(){openCreate("group")}},
+      {label:"📢  "+T("gNewChannel"),fn:function(){openCreate("channel")}},
+      {label:"🔗  "+T("gJoin"),fn:openJoinPrompt}]);
+  }},icon("plus"));
+}
+var rqt=null,rqseq=0;
+function roomSearch(q){
+  clearTimeout(rqt);
+  if(q.length<2||S.noRooms){S.rres=null;return}
+  var my=++rqseq,st=S;
+  rqt=setTimeout(function(){
+    gcall("mrg_g_search",{p_q:q}).then(function(r){
+      if(S!==st||my!==rqseq)return;
+      S.rres=r.ok?(r.rooms||[]):null;renderSide();
+    });
+  },300);
+}
+function roomSearchRows(){
+  var q=S.q.trim(),ql=q.replace(/^@+/,"").toLowerCase();
+  if(/[?&](join|c)=/.test(q)){
+    var pj=parseJoin(q);
+    if(pj)E.list.appendChild(h("li",{class:"item",role:"button",tabindex:"0",onclick:function(){previewRoom(pj)}},
+      h("div",{class:"av",style:"background:var(--brand)",text:"🔗"}),h("div",{class:"mt"},h("div",{class:"name",text:T("gLinkRow")}))));
+  }
+  var mr=(S.rooms||[]).filter(function(r){return(r.name||"").toLowerCase().indexOf(ql)>-1||(r.handle||"").indexOf(ql)>-1});
+  if(mr.length){E.list.appendChild(sect(T("gRooms")));mr.forEach(function(r){E.list.appendChild(roomItem(r))})}
+  var cr=(S.rres||[]).filter(function(x){return!x.joined&&!roomById(x.id)});
+  if(cr.length){
+    E.list.appendChild(sect(T("gChannels")));
+    cr.forEach(function(x){
+      mergeRoom(x);var u=U[rkey(x.id)];
+      var li=row(u,"@"+x.handle+" · "+T("gSubsN",x.count),"",0,false,function(){previewRoom({handle:x.handle})});
+      var nm=li.querySelector(".name");if(nm)nm.textContent="📢 "+x.name;
+      E.list.appendChild(li);
+    });
+  }
+}
+
+/* ---------- همگام‌سازی ---------- */
+var rtm=null,rbusy=false;
+function rSchedule(){
+  clearTimeout(rtm);if(!S||!S.rstarted)return;
+  rtm=setTimeout(rPoll,document.visibilityState==="visible"?(isRoom(S.open)?2000:5000):20000);
+}
+function rPoll(){
+  if(!S||!S.rstarted)return;
+  if(rbusy){rSchedule();return}
+  clearTimeout(rtm);
+  var st=S,open=isRoom(S.open)?rid(S.open):"";
+  if(open&&S.rseq[open]===undefined)open="";
+  rbusy=true;
+  gcall("mrg_g_poll",{p_room:open||null,p_since:open?S.rseq[open]:0}).then(function(r){
+    rbusy=false;if(S!==st)return;
+    if(r.ok){
+      applyRooms(r.rooms);
+      if(open&&S.open===rkey(open)&&applyRoomMsgs(open,r.messages||[])){renderMsgs();roomMarkRead()}
+    }
+    rSchedule();
+  });
+}
+function applyRooms(list){
+  var old=S.rooms||[],k=S.open,oldOpen=null;
+  if(isRoom(k))old.forEach(function(x){if(rkey(x.id)===k)oldOpen=x});
+  S.rooms=list||[];S.rooms.forEach(mergeRoom);
+  var fr=[];S.rooms.forEach(function(r){if(r.last)fr.push(r.last.from)});ensureSenders(fr);
+  if(isRoom(k)){
+    var cur=roomById(rid(k));
+    if(!cur){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain();toast(T("gRemoved"))}
+    else if(oldOpen&&postSig(oldOpen)!==postSig(cur)){var ta=E.ta?E.ta.value:"";renderMain();if(E.ta){E.ta.value=ta;autosize()}}
+    else updateHead();
+  }
+  renderSide();updateTitle();
+  if(S.infoPaint)S.infoPaint();
+}
+function applyRoomMsgs(id,msgs){
+  var key=rkey(id),a=S.msgs[key];if(!a)return false;
+  var changed=false,fr=[];
+  msgs.forEach(function(m){
+    normMsg(m,id);
+    S.rseq[id]=Math.max(S.rseq[id]||0,m.seq||0);
+    var old=a.find(function(x){return x.id===m.id});
+    if(!old||old.seq!==m.seq||old.state){upsert(key,m);changed=true}
+    fr.push(m.from);if(m.reply)fr.push(m.reply.from);
+  });
+  ensureSenders(fr);return changed;
+}
+function loadRoomHistory(key,before,prepend){
+  var st=S,id=rid(key);S.loadingOlder=true;
+  gcall("mrg_g_history",{p_room:id,p_before:before||0,p_limit:40}).then(function(r){
+    if(S!==st)return;
+    S.loadingOlder=false;
+    if(!r.ok){toast(gErr(r));return}
+    var arr=S.msgs[key];if(!arr)return;
+    var fr=[];
+    if(S.rseq[id]===undefined)S.rseq[id]=0;
+    r.messages.forEach(function(m){
+      normMsg(m,id);
+      var i=arr.findIndex(function(x){return x.id===m.id});
+      if(i>=0)arr[i]=m;else arr.push(m);
+      S.rseq[id]=Math.max(S.rseq[id],m.seq||0);
+      fr.push(m.from);if(m.reply)fr.push(m.reply.from);
+    });
+    sortMsgs(arr);S.more[key]=!!r.more;ensureSenders(fr);
+    if(S.open===key){renderMsgs(prepend?"prepend":true);roomMarkRead()}
+  });
+}
+function roomMarkRead(){
+  if(!S||!isRoom(S.open)||document.visibilityState!=="visible")return;
+  var id=rid(S.open),r=roomById(id);if(!r||!r.unread)return;
+  r.unread=0;renderSide();updateTitle();
+  var mx=0;(S.msgs[S.open]||[]).forEach(function(m){if(m.ord<1e15&&m.ord>mx)mx=m.ord});
+  gcall("mrg_g_read",{p_room:id,p_upto:mx});
+}
+function bumpRoom(m,onlyIfLast){
+  var r=roomById(rid(m.to));if(!r)return;
+  if(onlyIfLast&&(!r.last||r.last.id!==m.id))return;
+  r.last=m;renderSide();
+}
+function sendCall(m,p){
+  if(isRoom(m.to))return gcall("mrg_g_send",{p_room:rid(m.to),p_body:p.body||"",p_reply:p.reply||null,p_file:p.file||null,p_thumb:p.thumb||null,p_voice:p.voice||null,p_id:m.id})
+    .then(function(r){if(r.ok&&r.message)normMsg(r.message,rid(m.to));return r});
+  return p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id}):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id});
+}
+function decorateRoomMsg(b,m){
+  var r=roomById(rid(m.to));
+  if(!r||r.kind!=="group"||m.from===S.me.uid)return;
+  var arr=S.msgs[m.to]||[],i=arr.indexOf(m),prev=arr[i-1],next=arr[i+1];
+  var sameP=!!prev&&prev.from===m.from&&sameDay(prev.ts,m.ts),sameN=!!next&&next.from===m.from&&sameDay(next.ts,m.ts);
+  b.classList.add("mo-gin");
+  if(!sameP&&!m.deleted){
+    var u=U[m.from];
+    b.insertBefore(h("div",{class:"who mo-who",text:u?dn(u):"…",style:"color:"+colorOf(m.from),onclick:function(e){e.stopPropagation();showProfile(m.from)}}),b.firstChild);
+  }
+  if(!sameN){
+    var av=avatar(m.from,32);av.classList.add("mo-gav");
+    av.addEventListener("click",function(e){e.stopPropagation();showProfile(m.from)});
+    b.appendChild(av);
+  }
+}
+function roomPostRender(comp){
+  if(!isRoom(S.open))return;
+  var r=roomById(rid(S.open));if(!r)return;
+  if(!canPost(r)){
+    comp.hidden=true;
+    comp.parentNode.appendChild(h("div",{class:"mo-ro",text:T(r.kind==="channel"?"gOnlyAdmins":"gNoSend")}));return;
+  }
+  if(r.kind==="group"&&r.role==="member"){
+    var p=r.perms||{};
+    if(p.text===false){E.ta.disabled=true;E.ta.placeholder=T("gNoText")}
+    if(p.media===false&&E.attachBtn)E.attachBtn.classList.add("mo-off");
+    if(p.voice===false&&E.micBtn)E.micBtn.classList.add("mo-off");
+  }
+}
+function roomsBoot(){
+  if(!S||S.rstarted||S.rbooting)return;
+  S.rbooting=true;var st=S;
+  gcall("mrg_g_list",{}).then(function(r){
+    if(S!==st)return;
+    S.rbooting=false;
+    if(!r.ok){
+      if(r.error&&r.error.code==="nosetup"){S.noRooms=true;return}
+      if(r.error&&r.error.code==="g_auth"){toast(gErr(r));return}
+      setTimeout(function(){if(S===st)roomsBoot()},5000);return;
+    }
+    S.rstarted=true;applyRooms(r.rooms);rSchedule();handleDeepLink();
+  });
+}
+function handleDeepLink(){
+  var q;try{q=new URLSearchParams(location.search)}catch(e){return}
+  var code=q.get("join"),ch=q.get("c");
+  if(!code&&!ch)return;
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+  if(code&&/^[A-Za-z0-9_-]{6,32}$/.test(code))previewRoom({code:code});
+  else if(ch&&/^[A-Za-z0-9_]{5,32}$/.test(ch))previewRoom({handle:ch.toLowerCase()});
+}
+function parseJoin(s){
+  s=String(s||"").trim();if(!s)return null;
+  var m=s.match(/[?&]join=([A-Za-z0-9_-]{6,32})/);if(m)return{code:m[1]};
+  m=s.match(/[?&]c=([A-Za-z0-9_]{5,32})/);if(m)return{handle:m[1].toLowerCase()};
+  m=s.match(/^@([A-Za-z][A-Za-z0-9_]{4,31})$/);if(m)return{handle:m[1].toLowerCase()};
+  if(/^[A-Za-z0-9_-]{6,32}$/.test(s))return{code:s,handle:s.toLowerCase()};
+  return null;
+}
+document.addEventListener("visibilitychange",function(){
+  if(S&&S.rstarted&&document.visibilityState==="visible"){rPoll();roomMarkRead()}
+});
+
+/* ---------- فرم‌های مشترک ---------- */
+function avPicker(roomId,size){
+  var st={data:null,changed:false};
+  var el=h("div",{class:"av mo-avp",role:"button",tabindex:"0","aria-label":T("gPhotoAdd")});
+  el.style.width=el.style.height=size+"px";el.style.margin="0 auto";
+  function paint(){
+    var cur=st.changed?st.data:((roomId&&AV[rkey(roomId)]&&AV[rkey(roomId)].a)||"");
+    if(cur){el.style.backgroundImage='url("'+cur+'")';el.style.backgroundSize="cover";el.style.backgroundPosition="center";el.style.backgroundColor="";el.textContent=""}
+    else{el.style.backgroundImage="";el.style.backgroundColor="var(--hover)";el.style.color="var(--muted)";el.style.fontSize=Math.round(size/2.6)+"px";el.textContent="📷"}
+  }
+  var fi=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp,image/gif",hidden:true,onchange:function(){
+    var f=fi.files&&fi.files[0];fi.value="";if(!f)return;
+    MRG.processAvatar(f).then(function(d){st.data=d;st.changed=true;paint()},function(e){toast(e.message)});
+  }});
+  el.addEventListener("click",function(){fi.click()});
+  el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fi.click()}});
+  paint();
+  var rm=h("a",{class:"ag-link mo-rmv",role:"button",tabindex:"0",onclick:function(){st.data="";st.changed=true;paint()}},T("gPhotoRm"));
+  return{el:h("div",{style:"text-align:center"},el,fi,h("div",{style:"margin:6px 0 4px"},rm)),state:st};
+}
+function handleField(initial,roomId){
+  var inp=h("input",{type:"text",maxlength:"33",dir:"ltr",autocomplete:"off",autocapitalize:"none",spellcheck:"false",class:"mo-ltr",placeholder:"my_channel",value:initial||""});
+  var stat=h("div",{class:"mo-hs"}),seq=0,tm=null,ok=!!initial;
+  function norm(){return inp.value.trim().toLowerCase().replace(/^@+/,"")}
+  inp.addEventListener("input",function(){
+    var v=norm();ok=false;clearTimeout(tm);
+    if(!v){stat.textContent="";stat.className="mo-hs";return}
+    if(initial&&v===initial){ok=true;stat.textContent="";stat.className="mo-hs";return}
+    if(!/^[a-z][a-z0-9_]{4,31}$/.test(v)){stat.textContent=T("gHandleBad");stat.className="mo-hs bad";return}
+    stat.textContent=T("gChecking");stat.className="mo-hs";
+    var my=++seq,st=S;
+    tm=setTimeout(function(){
+      gcall("mrg_g_handle_free",{p_handle:v,p_room:roomId||null}).then(function(r){
+        if(S!==st||my!==seq)return;
+        if(!r.ok){stat.textContent="";return}
+        ok=!!r.free;stat.textContent=T(r.free?"gHandleFree":"gHandleTaken");stat.className="mo-hs "+(r.free?"ok":"bad");
+      });
+    },350);
+  });
+  var el=h("div",null,h("label",{text:T("gHandle")}),h("div",{class:"mo-ltrw"},h("span",{class:"mo-at",text:"@"}),inp),stat,h("div",{class:"mo-hint",text:T("gHandleHint")}));
+  return{el:el,value:norm,valid:function(){return ok&&/^[a-z][a-z0-9_]{4,31}$/.test(norm())}};
+}
+function inviteField(initial){
+  var inp=h("input",{type:"text",maxlength:"32",dir:"ltr",autocomplete:"off",autocapitalize:"none",spellcheck:"false",class:"mo-ltr",value:initial||randCode()});
+  var regen=h("button",{class:"ib",type:"button","aria-label":T("gRegen"),title:T("gRegen"),onclick:function(){inp.value=randCode()}},icon("refresh"));
+  var cp=h("button",{class:"ib",type:"button","aria-label":T("gCopyLink"),title:T("gCopyLink"),onclick:function(){copyText(baseUrl()+"?join="+inp.value.trim())}},icon("copy"));
+  var el=h("div",null,h("label",{text:T("gInvite")}),h("div",{class:"mo-ltrw"},h("span",{class:"mo-pre",text:(location.host||"…")+"/?join="}),inp,regen,cp),h("div",{class:"mo-hint",text:T("gInviteHint")}));
+  return{el:el,value:function(){return inp.value.trim()}};
+}
+function userPicker(exclude,max){
+  var sel={},order=[],res=[],busy=false,qv="",tm=null,seq=0,api={onchange:null};
+  var inp=h("input",{type:"text",placeholder:T("gSearchUser"),autocomplete:"off",spellcheck:"false",dir:"auto"});
+  var chips=h("div",{class:"mo-chips"}),list=h("div",{class:"mo-plist"});
+  function change(){if(api.onchange)api.onchange()}
+  function paintChips(){
+    chips.textContent="";
+    order.forEach(function(uid){
+      chips.appendChild(h("span",{class:"mo-chip"},avatar(uid,22),h("span",{text:dn(U[uid])}),
+        h("button",{type:"button","aria-label":MRG.t("close"),onclick:function(){delete sel[uid];order.splice(order.indexOf(uid),1);paintChips();paintList();change()},text:"×"})));
+    });
+  }
+  function toggle(u){
+    if(sel[u.uid]){delete sel[u.uid];order.splice(order.indexOf(u.uid),1)}
+    else{if(order.length>=max)return;mergeUser(u);sel[u.uid]=1;order.push(u.uid)}
+    paintChips();paintList();change();
+  }
+  function paintList(){
+    list.textContent="";if(!qv)return;
+    if(busy){list.appendChild(h("div",{class:"mo-note",text:T("searching")}));return}
+    var items=res.filter(function(u){return u.uid!==S.me.uid&&exclude.indexOf(u.uid)<0});
+    if(!items.length){list.appendChild(h("div",{class:"mo-note",text:T("noUser")}));return}
+    items.forEach(function(u){
+      var on=!!sel[u.uid];
+      list.appendChild(h("div",{class:"mo-pu"+(on?" on":""),role:"button",tabindex:"0",onclick:function(){toggle(u)}},
+        avatar(u.uid,34),h("div",{class:"mo-vm"},h("b",{text:dn(u)}),h("span",{text:"@"+u.username})),h("span",{class:"mo-tick",text:on?"✓":""})));
+    });
+  }
+  inp.addEventListener("input",function(){
+    qv=inp.value.trim().replace(/^@+/,"");clearTimeout(tm);
+    if(!qv){res=[];busy=false;paintList();return}
+    busy=true;paintList();
+    tm=setTimeout(function(){
+      var my=++seq,st=S;
+      call("mrg_search",{p_q:qv}).then(function(r){
+        if(S!==st||my!==seq)return;
+        busy=false;res=r.ok?(r.users||[]):[];res.forEach(mergeUser);paintList();
+      });
+    },250);
+  });
+  api.el=h("div",{class:"mo-picker"},chips,inp,list);
+  api.get=function(){return order.slice()};
+  return api;
+}
+
+/* ---------- ساخت گروه / کانال ---------- */
+function openCreate(kind){
+  if(S.noRooms){toast(T("gNoSetup"));return}
+  var isCh=kind==="channel",card=dlg();
+  var pick=avPicker(null,96);
+  var name=h("input",{type:"text",maxlength:"60",placeholder:T(isCh?"gNameChannelPh":"gNameGroupPh"),dir:"auto"});
+  var bio=h("textarea",{maxlength:"300",rows:"2",placeholder:T("gBioPh"),dir:"auto"});
+  var hf=isCh?handleField("",null):null,inf=isCh?null:inviteField("");
+  var up=userPicker([],50);
+  var err=h("div",{class:"field-error",role:"alert"});
+  var go=btn(T("gCreate"),function(){
+    err.textContent="";
+    var nm=name.value.trim();
+    if(!nm){err.textContent=T("e_g_name");return}
+    var args={p_kind:kind,p_name:nm,p_bio:bio.value.trim()};
+    if(isCh){if(!hf.valid()){err.textContent=T("e_g_handle");return}args.p_handle=hf.value()}
+    else{var iv=inf.value();if(!/^[A-Za-z0-9_-]{6,32}$/.test(iv)){err.textContent=T("e_g_invite");return}args.p_invite=iv}
+    if(pick.state.changed&&pick.state.data)args.p_avatar=pick.state.data;
+    args.p_members=up.get();
+    go.disabled=true;var st=S;
+    gcall("mrg_g_create",args).then(function(r){
+      if(S!==st)return;
+      go.disabled=false;
+      if(!r.ok){err.textContent=gErr(r);return}
+      closeOv();addRoomLocal(r.room,args.p_avatar||"");toast(T("gCreated"));openChat(rkey(r.room.id));
+    });
+  });
+  card.appendChild(h("h3",{text:T(isCh?"gNewChannel":"gNewGroup"),style:"font-size:17px;margin-bottom:10px;text-align:center"}));
+  card.appendChild(pick.el);
+  card.appendChild(h("label",{text:isCh?T("gChannel"):T("gGroup")}));card.appendChild(name);
+  card.appendChild(h("label",{text:T("gBio")}));card.appendChild(bio);
+  card.appendChild(isCh?hf.el:inf.el);
+  card.appendChild(h("label",{text:T("gMembersAdd")}));card.appendChild(up.el);
+  card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},go,h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn"))));
+  name.focus();
+}
+
+/* ---------- پیوستن با لینک / شناسه ---------- */
+function openJoinPrompt(){
+  if(S.noRooms){toast(T("gNoSetup"));return}
+  var card=dlg();
+  var inp=h("input",{type:"text",placeholder:T("gJoinPh"),dir:"ltr",autocomplete:"off",autocapitalize:"none",spellcheck:"false",class:"mo-ltr"});
+  var err=h("div",{class:"field-error",role:"alert"});
+  function go(){
+    var p=parseJoin(inp.value);
+    if(!p){err.textContent=T("e_g_notfound");return}
+    previewRoom(p);
+  }
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();go()}});
+  card.appendChild(h("h3",{text:T("gJoinTitle"),style:"font-size:17px;margin-bottom:10px;text-align:center"}));
+  card.appendChild(inp);card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},btn(T("gJoinGo"),go),h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn"))));
+  inp.focus();
+}
+function previewRoom(arg){
+  if(S.noRooms){toast(T("gNoSetup"));return}
+  closeOv();closeMenu();
+  var st=S;
+  gcall("mrg_g_preview",{p_code:arg.code||null,p_handle:arg.handle||null}).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){toast(gErr(r));return}
+    var m=r.room;
+    if(r.member&&roomById(m.id)){openChat(rkey(m.id));return}
+    var k=rkey(m.id);
+    AV[k]={v:m.av,a:DATA_RE.test(r.avatar||"")?r.avatar:""};
+    mergeRoom(m);
+    var av=avatar(k,112);
+    var cover=h("div",{class:"mo-cover"},
+      h("button",{class:"ib mo-x",type:"button","aria-label":MRG.t("close"),onclick:closeOv},icon("close")),
+      av,h("h3",{text:m.name}),h("p",{text:(m.kind==="channel"?T("gChannel")+" · "+T("gSubsN",m.count):T("gGroup")+" · "+T("gMembersN",m.count))}));
+    var rows=h("div",{class:"mo-rows"});
+    if(m.handle)rows.appendChild(infoRow("@",m.handle,T("gHandle"),true));
+    rows.appendChild(infoRow("ℹ",m.bio||T("noBio"),T("gBio")));
+    var go=btn(T("gJoinBtn"),function(){
+      go.disabled=true;
+      gcall("mrg_g_join",{p_code:arg.code||null,p_handle:arg.handle||null}).then(function(j){
+        if(S!==st)return;
+        go.disabled=false;
+        if(!j.ok){toast(gErr(j));return}
+        closeOv();addRoomLocal(j.room);toast(T("gJoined"));openChat(rkey(j.room.id));
+      });
+    });
+    var card=h("div",{class:"mo-card mo-wide",role:"dialog","aria-modal":"true"},cover,rows,h("div",{class:"mo-acts"},go,h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn"))));
+    var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},card);
+    document.body.appendChild(o);ovEl=o;
+  });
+}
+
+/* ---------- اطلاعات، اعضا و ادمین‌ها ---------- */
+function infoRow(ic,text,label,ltr,copy){
+  return h("div",{class:"mo-r"},h("i",{text:ic}),
+    h("div",{style:"flex:1;min-width:0"},h("b",{dir:ltr?"ltr":null,text:text,style:ltr?"text-align:start":null}),h("span",{text:label})),
+    copy?h("button",{class:"ib",type:"button","aria-label":T("gCopyLink"),title:T("gCopyLink"),onclick:function(){copyText(copy)}},icon("copy")):null);
+}
+function showRoomInfo(id){
+  closeOv();closeMenu();
+  var key=rkey(id),mem={list:null};
+  var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}});
+  document.body.appendChild(o);ovEl=o;
+  function paint(){
+    if(ovEl!==o)return;
+    var r=roomById(id);if(!r){closeOv();return}
+    o.textContent="";
+    var av=avatar(key,112);
+    av.addEventListener("click",function(){var c=AV[key];if(c&&c.a)lightbox(c.a)});
+    var cover=h("div",{class:"mo-cover"},
+      h("button",{class:"ib mo-x",type:"button","aria-label":MRG.t("close"),onclick:closeOv},icon("close")),
+      av,h("h3",{text:r.name}),
+      h("p",{text:r.kind==="channel"?T("gChannel")+" · "+T("gSubsN",r.count):T("gGroup")+" · "+T("gMembersN",r.count)}));
+    var rows=h("div",{class:"mo-rows"});
+    if(r.kind==="channel"&&r.handle)rows.appendChild(infoRow("@",r.handle,T("gHandle"),true,linkFor(r)));
+    if(r.kind==="group"&&r.invite)rows.appendChild(infoRow("🔗",linkFor(r),T("gInvite"),true,linkFor(r)));
+    rows.appendChild(infoRow("ℹ",r.bio||T("noBio"),T("gBio")));
+    var acts=h("div",{class:"mo-acts mo-wrapacts"});
+    if(has(r,"edit_info"))acts.appendChild(btn(T("gEditInfo"),function(){editRoom(id)}));
+    if(has(r,"add_members"))acts.appendChild(btn(T("gMembersAdd"),function(){addMembersDialog(id,mem.list)}));
+    if(has(r,"settings"))acts.appendChild(btn(T("gPerms"),function(){roomSettings(id)}));
+    acts.appendChild(r.role==="owner"?btn(T("gDeleteRoom"),function(){confirmRoom("delete",id)},"mo-danger"):btn(T("gLeave"),function(){confirmRoom("leave",id)},"mo-danger"));
+    var card=h("div",{class:"mo-card mo-wide",role:"dialog","aria-modal":"true"},cover,rows,acts);
+    if(mem.list&&mem.list.length){
+      card.appendChild(h("div",{class:"mo-sec",text:mem.partial?T("gStaffTitle")+" ("+nf(mem.list.length)+")":(r.kind==="channel"?T("gSubsTitle"):T("gMembersTitle"))+" ("+nf(mem.list.length)+")"}));
+      var ml=h("div",{class:"mo-memlist"});
+      mem.list.forEach(function(m){ml.appendChild(memberRow(r,m))});
+      card.appendChild(ml);
+    }
+    o.appendChild(card);
+  }
+  S.infoPaint=paint;paint();
+  var r0=roomById(id),st=S;
+  if(r0){
+    gcall("mrg_g_members",{p_room:id,p_offset:0,p_limit:200}).then(function(r){
+      if(S!==st||ovEl!==o)return;
+      if(r.ok){mem.list=r.members||[];mem.partial=!!r.partial;ensureSenders(mem.list.map(function(m){return m.uid}))}
+      paint();
+    });
+  }
+}
+function memberRow(r,m){
+  var u=U[m.uid],me=m.uid===S.me.uid,items=[];
+  var roleTxt=m.role==="owner"?T("gOwner"):m.role==="admin"?T("gAdmin"):"";
+  if(!me){
+    items.push({label:T("viewProfile"),fn:function(){showProfile(m.uid)}});
+    if(r.role==="owner"&&m.role!=="owner"){
+      items.push({label:m.role==="admin"?T("gEditAdmin"):T("gMakeAdmin"),fn:function(){adminPermsDialog(r.id,m.uid,m.ap)}});
+      if(m.role==="admin")items.push({label:T("gRemoveAdmin"),fn:function(){setRole(r.id,m.uid,"member")}});
+      items.push({label:T("gTransfer"),fn:function(){transferOwner(r.id,m.uid)}});
+    }
+    var canRm=m.role!=="owner"&&((r.role==="owner")||(r.role==="admin"&&m.role==="member"&&has(r,"remove_members")));
+    if(canRm)items.push({label:T("gRemoveMember"),cls:"del",fn:function(){removeMember(r.id,m.uid)}});
+  }
+  var dots=items.length>1?h("button",{class:"ib",type:"button","aria-label":T("menu"),onclick:function(e){
+    e.stopPropagation();var b=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
+    showMenu(rtl?b.left:b.right-170,b.bottom+4,items);
+  }},icon("dots")):null;
+  return h("div",{class:"mo-mem"},avatar(m.uid,40),
+    h("div",{class:"mo-vm"},h("b",{text:u?dn(u)+(me?" ("+MRG.t("you").replace(/:\s*$/,"")+")":""):"…"}),h("span",{text:u&&u.username?"@"+u.username:""})),
+    roleTxt?h("span",{class:"mo-role",text:roleTxt}):null,dots);
+}
+function chk(label,on,hint){
+  var inp=h("input",{type:"checkbox"});inp.checked=!!on;
+  return{el:h("label",{class:"mo-chk"},inp,h("span",null,label,hint?h("span",{class:"mo-hint",text:hint,style:"display:block"}):null)),get:function(){return inp.checked}};
+}
+function adminPermsDialog(id,uid,cur){
+  var r=roomById(id);if(!r)return;
+  var card=dlg(),a=cur||{edit_info:true,post:true,delete_msgs:true,add_members:true,remove_members:false,settings:false};
+  var rows=[["edit_info","aEdit"],["post","aPost"],["delete_msgs","aDelete"],["add_members","aAdd"],["remove_members","aRemove"],["settings","aSettings"]];
+  if(r.kind==="group")rows=rows.filter(function(x){return x[0]!=="post"});
+  var cs={};
+  card.appendChild(h("h3",{text:T("gAdminPermsTitle")+" — "+dn(U[uid]),style:"font-size:17px;margin-bottom:6px;text-align:center"}));
+  rows.forEach(function(x){cs[x[0]]=chk(T(x[1]),a[x[0]]!==false&&!!a[x[0]]);card.appendChild(cs[x[0]].el)});
+  var err=h("div",{class:"field-error",role:"alert",style:"margin-top:8px"});
+  var go=btn(T("gSave"),function(){
+    var p={};rows.forEach(function(x){p[x[0]]=cs[x[0]].get()});if(r.kind==="group")p.post=true;
+    go.disabled=true;var st=S;
+    gcall("mrg_g_setrole",{p_room:id,p_uid:uid,p_role:"admin",p_perms:p}).then(function(x){
+      if(S!==st)return;go.disabled=false;
+      if(!x.ok){err.textContent=gErr(x);return}
+      toast(T("gUpdated"));showRoomInfo(id);
+    });
+  });
+  card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},go,h("button",{class:"btn g",type:"button",onclick:function(){showRoomInfo(id)}},MRG.t("cancelBtn"))));
+}
+function roomSettings(id){
+  var r=roomById(id);if(!r)return;
+  var card=dlg(),p=r.perms||{};
+  card.appendChild(h("h3",{text:T("gPerms"),style:"font-size:17px;margin-bottom:6px;text-align:center"}));
+  var ct,cm,cv,ch;
+  if(r.kind==="group"){
+    card.appendChild(h("label",{text:T("gPermsMembers"),style:"margin-top:10px"}));
+    ct=chk(T("gPermText"),p.text!==false);cm=chk(T("gPermMedia"),p.media!==false);cv=chk(T("gPermVoice"),p.voice!==false);
+    [ct,cm,cv].forEach(function(c){card.appendChild(c.el)});
+    ch=chk(T("gHistory"),r.hv!==false,T("gHistoryHint"));card.appendChild(ch.el);
+  }else card.appendChild(h("div",{class:"mo-hint",text:T("gChannelPermNote"),style:"margin:10px 0"}));
+  var err=h("div",{class:"field-error",role:"alert",style:"margin-top:8px"});
+  var go=btn(T("gSave"),function(){
+    if(r.kind!=="group"){showRoomInfo(id);return}
+    go.disabled=true;var st=S;
+    gcall("mrg_g_set_perms",{p_room:id,p_perms:{text:ct.get(),media:cm.get(),voice:cv.get()},p_history:ch.get()}).then(function(x){
+      if(S!==st)return;go.disabled=false;
+      if(!x.ok){err.textContent=gErr(x);return}
+      var old=roomById(id);if(old&&old.last)x.room.last=old.last;
+      addRoomLocal(x.room);
+      if(S.open===rkey(id)){var ta=E.ta?E.ta.value:"";renderMain();if(E.ta){E.ta.value=ta;autosize()}}
+      toast(T("gUpdated"));showRoomInfo(id);
+    });
+  });
+  card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},go,h("button",{class:"btn g",type:"button",onclick:function(){showRoomInfo(id)}},MRG.t("cancelBtn"))));
+}
+function transferOwner(id,uid){
+  if(!window.confirm(T("gConfirmTransfer")))return;
+  var st=S;
+  gcall("mrg_g_transfer",{p_room:id,p_uid:uid}).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){toast(gErr(r));return}
+    var old=roomById(id);if(old&&old.last)r.room.last=old.last;
+    addRoomLocal(r.room);toast(T("gTransferred"));showRoomInfo(id);
+  });
+}
+function setRole(id,uid,role){
+  var st=S;
+  gcall("mrg_g_setrole",{p_room:id,p_uid:uid,p_role:role}).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){toast(gErr(r));return}
+    toast(T("gUpdated"));showRoomInfo(id);
+  });
+}
+function removeMember(id,uid){
+  if(!window.confirm(T("gConfirmRemove")))return;
+  var st=S;
+  gcall("mrg_g_remove",{p_room:id,p_uid:uid}).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){toast(gErr(r));return}
+    var rm=roomById(id);if(rm&&rm.count>1)rm.count--;
+    showRoomInfo(id);rPoll();
+  });
+}
+function confirmRoom(kind,id){
+  closeMenu();
+  if(!window.confirm(T(kind==="delete"?"gConfirmDelete":"gConfirmLeave")))return;
+  var st=S;
+  (kind==="delete"?gcall("mrg_g_delete_room",{p_room:id}):gcall("mrg_g_remove",{p_room:id,p_uid:S.me.uid})).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){toast(gErr(r));return}
+    dropRoomLocal(id);toast(T(kind==="delete"?"gDeleted":"gLeft"));
+  });
+}
+function addMembersDialog(id,existing){
+  var card=dlg();
+  var ex=(existing||[]).map(function(m){return m.uid});ex.push(S.me.uid);
+  var up=userPicker(ex,50),err=h("div",{class:"field-error",role:"alert"});
+  var go=btn(T("gMembersAdd"),function(){
+    var ids=up.get();if(!ids.length)return;
+    go.disabled=true;err.textContent="";var st=S,okN=0,last="";
+    (function next(i){
+      if(S!==st)return;
+      if(i>=ids.length){
+        go.disabled=false;
+        if(!okN){err.textContent=last;return}
+        toast(T("gAdded"));var rm=roomById(id);if(rm)rm.count+=okN;showRoomInfo(id);rPoll();return;
+      }
+      gcall("mrg_g_add",{p_room:id,p_uid:ids[i]}).then(function(r){if(r.ok)okN++;else last=gErr(r);next(i+1)});
+    })(0);
+  });
+  card.appendChild(h("h3",{text:T("gMembersAdd"),style:"font-size:17px;margin-bottom:10px;text-align:center"}));
+  card.appendChild(up.el);card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},go,h("button",{class:"btn g",type:"button",onclick:function(){showRoomInfo(id)}},MRG.t("cancelBtn"))));
+}
+function editRoom(id){
+  var r=roomById(id);if(!r)return;
+  var isCh=r.kind==="channel",card=dlg();
+  var pick=avPicker(id,96);
+  var name=h("input",{type:"text",maxlength:"60",value:r.name,dir:"auto"});
+  var bio=h("textarea",{maxlength:"300",rows:"3",placeholder:T("gBioPh"),dir:"auto"});bio.value=r.bio||"";
+  var hf=isCh?handleField(r.handle,id):null,inf=isCh?null:inviteField(r.invite||"");
+  var err=h("div",{class:"field-error",role:"alert"});
+  var save=btn(T("gSave"),function(){
+    err.textContent="";
+    var nm=name.value.trim();
+    if(!nm){err.textContent=T("e_g_name");return}
+    var args={p_room:id,p_name:nm,p_bio:bio.value.trim()};
+    if(isCh){if(!hf.valid()){err.textContent=T("e_g_handle");return}args.p_handle=hf.value()}
+    else{var iv=inf.value();if(!/^[A-Za-z0-9_-]{6,32}$/.test(iv)){err.textContent=T("e_g_invite");return}args.p_invite=iv}
+    if(pick.state.changed){args.p_set_avatar=true;args.p_avatar=pick.state.data||""}
+    save.disabled=true;var st=S;
+    gcall("mrg_g_update",args).then(function(x){
+      if(S!==st)return;
+      save.disabled=false;
+      if(!x.ok){err.textContent=gErr(x);return}
+      var old=roomById(id);if(old&&old.last)x.room.last=old.last;
+      addRoomLocal(x.room,pick.state.changed?(pick.state.data||""):undefined);
+      if(isRoom(S.open))updateHead();
+      toast(T("gUpdated"));showRoomInfo(id);
+    });
+  });
+  card.appendChild(h("h3",{text:T("gEditInfo"),style:"font-size:17px;margin-bottom:10px;text-align:center"}));
+  card.appendChild(pick.el);
+  card.appendChild(h("label",{text:isCh?T("gChannel"):T("gGroup")}));card.appendChild(name);
+  card.appendChild(h("label",{text:T("gBio")}));card.appendChild(bio);
+  card.appendChild(isCh?hf.el:inf.el);
+  card.appendChild(err);
+  card.appendChild(h("div",{class:"mo-acts",style:"padding:14px 0 0"},save,h("button",{class:"btn g",type:"button",onclick:function(){showRoomInfo(id)}},MRG.t("cancelBtn"))));
+}
+function roomHeadMenu(e){
+  var r=roomById(rid(S.open));if(!r)return;
+  var b=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
+  var items=[{label:T("gInfo"),fn:function(){showRoomInfo(r.id)}}];
+  if(has(r,"edit_info"))items.push({label:T("gEditInfo"),fn:function(){editRoom(r.id)}});
+  if(has(r,"settings"))items.push({label:T("gPerms"),fn:function(){roomSettings(r.id)}});
+  items.push(r.role==="owner"?{label:T("gDeleteRoom"),cls:"del",fn:function(){confirmRoom("delete",r.id)}}:{label:T("gLeave"),cls:"del",fn:function(){confirmRoom("leave",r.id)}});
+  showMenu(rtl?b.left:b.right-170,b.bottom+4,items);
+}
+
 /* ---------- شروع / پایان ---------- */
 function start(user,prof){
   stop();
   unauthOnce=false;
   S={me:{uid:MRG.uidOf(user),username:user.username||"",first:prof.firstName||"",last:prof.lastName||"",bio:"",av:0},
-     chats:[],msgs:{},more:{},open:null,cursor:0,q:"",res:null,reply:null,edit:null,pf:null,timer:null,busy:false,started:false,setupErr:false,tray:[],noStories:false};
+     chats:[],msgs:{},more:{},open:null,cursor:0,q:"",res:null,reply:null,edit:null,pf:null,timer:null,busy:false,started:false,setupErr:false,tray:[],noStories:false,rooms:[],rseq:{},seen:{},rres:null};
   loadAv();U={};U[S.me.uid]=S.me;
   if(prof.avatar&&DATA_RE.test(prof.avatar))AV[S.me.uid]={v:-1,a:prof.avatar};
   root.hidden=false;build();renderSide();renderMain();
@@ -2374,7 +3270,7 @@ function start(user,prof){
   });
 }
 function stop(){
-  if(S){clearTimeout(S.timer);clearTimeout(qt)}
+  if(S){clearTimeout(S.timer);clearTimeout(qt)}clearTimeout(rtm);clearTimeout(rqt);rbusy=false;
   if(R)stopRec(false);Object.keys(PL).forEach(function(k){if(PL[k].a)PL[k].a.pause()});PL={};
   S=null;closeViewer();clearInterval(trayIv);U={};
   Object.keys(FILES).forEach(function(k){try{URL.revokeObjectURL(FILES[k])}catch(e){}});FILES={};
