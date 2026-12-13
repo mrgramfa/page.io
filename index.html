@@ -1275,7 +1275,7 @@ function paintAv(e){
     e.style.backgroundImage="";e.style.backgroundColor=colorOf(uid);e.textContent=initials(dn(u)||uid);
   }
 }
-function paintAll(){[].forEach.call(document.querySelectorAll("#mrgo .mo-av,.mo-ov .mo-av,.mo-sv .mo-av"),paintAv)}
+function paintAll(){[].forEach.call(document.querySelectorAll("#mrgo .mo-av,.mo-ov .mo-av,.mo-sv .mo-av,.vc-ov .mo-av"),paintAv)}
 function avatar(uid,size){
   var e=h("div",{class:"av mo-av","data-uid":uid});
   if(size){e.style.width=e.style.height=size+"px";e.style.fontSize=Math.round(size/2.5)+"px"}
@@ -1381,7 +1381,7 @@ function openChat(uid){
 }
 function closeChat(){if(R)stopRec(false);S.open=null;renderMain();renderSide();if(S.started)schedule()}
 function renderMain(){
-  E.main.textContent="";E.app.classList.toggle("in",!!(S.open||S.saved));E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=E.pin=E.svBox=E.svTa=E.svSub=null;
+  E.main.textContent="";E.app.classList.toggle("in",!!(S.open||S.saved));E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=E.pin=E.svBox=E.svTa=E.svSub=E.vcb=null;
   var mrgViewKey=S.setupErr?"setup":(S.open?"chat:"+S.open:(S.saved?"saved":"home"));
   function mrgAnimateSection(){if(mrgViewKey!==mrgLastMainView){var node=E.main.firstElementChild;if(node)node.classList.add("mrg-section-enter");mrgLastMainView=mrgViewKey;}}
   if(S.setupErr){
@@ -1397,7 +1397,7 @@ function renderMain(){
     onkeydown:function(e){if(e.key==="Enter"){showProfile(uid)}}},E.hName,E.hSub);
   var hav=h("div",{class:"mo-hav",onclick:function(){showProfile(uid)}},avatar(uid,42));
   var head=h("div",{class:"head"},
-    h("button",{class:"ib back mo-back",type:"button",onclick:closeChat,"aria-label":MRG.t("back")||"Back"},icon("back")),hav,info,
+    h("button",{class:"ib back mo-back",type:"button",onclick:closeChat,"aria-label":MRG.t("back")||"Back"},icon("back")),hav,info,vcHeadBtn(uid),
     h("button",{class:"ib",type:"button","aria-label":T("menu"),onclick:headMenu},icon("dots")));
   E.msgs=h("div",{class:"msgs",onscroll:onScroll});
   E.bar=h("div",{hidden:true});
@@ -1409,9 +1409,9 @@ function renderMain(){
   E.micBtn=h("button",{class:"ib send",type:"button","aria-label":T("voiceMsg"),title:T("voiceMsg"),onclick:startRec},icon("mic"));
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
   E.pin=h("div",{class:"mo-pin",hidden:true});
-  E.main.appendChild(h("section",{class:"cv"},head,E.pin,E.msgs,E.bar,comp));
+  E.main.appendChild(h("section",{class:"cv"},head,E.vcb=h("div",{class:"vc-bar",hidden:true}),E.pin,E.msgs,E.bar,comp));
   mrgAnimateSection();roomPostRender(comp);
-  updateHead();updateBar();renderMsgs(true);updatePinBar();syncPins();syncReacts();
+  updateHead();updateBar();renderMsgs(true);updatePinBar();syncPins();syncReacts();vcPaintBar();
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
 function updateHead(){
@@ -2397,6 +2397,8 @@ function toggleVoice(m){
     var pr=a.play();if(pr&&pr.catch)pr.catch(function(){toast(MRG.t("msgUnknown"))});
   },function(e){toast(e.message)});
 }
+function micBadOrigin(){return location.protocol!=="https:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)}
+function micOriginMsg(){return document.documentElement.lang==="en"?"The microphone doesn't work when the app is opened as a file. Open it from its https:// address.":"میکروفون وقتی برنامه به‌صورت فایل باز شود کار نمی‌کند. آن را از آدرس https:// باز کنید."}
 function canRecord(){return!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
 function updateComp(){
   if(!E.micBtn||!E.sendBtn||!E.ta)return;
@@ -2415,6 +2417,7 @@ function showRecBar(){
 function hideRecBar(){if(E.rec){E.rec.remove();E.rec=null}if(E.comp)E.comp.hidden=false}
 function startRec(){
   if(R)return;
+  if(micBadOrigin()){toast(micOriginMsg());return}
   if(!canRecord()){toast(T("micUnsupported"));return}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
     if(!S||!S.open||R){stream.getTracks().forEach(function(t){t.stop()});return}
@@ -3565,6 +3568,467 @@ function svNote(){
   E.svTa.value="";svAuto();paintSaved(true);renderSide();
 }
 
+/* ---------- تماس صوتی (WebRTC + سیگنالینگ روی Supabase) ---------- */
+/* برای شبکه‌هایی که اتصال مستقیم نمی‌دهند (موبایل/NAT سخت) یک سرور TURN اضافه کنید:
+   VCFG.ice.push({urls:"turn:YOUR_HOST:3478",username:"USER",credential:"PASS"}) */
+var VCFG={ice:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+var VC=null,VI=null,vcTm=null,vcSeq=0,vcOff=false,vcSince=0,vcRoomCalls={},vcAC=null,vcRingT=null,vcLvT=null,vcClock=null,vcWarned=false,vcPolling=false,vcPending=false,vcEl=null,vcSigOld="",vcWake=null;
+function VT(fa,en){return MRG.lang()==="fa"?fa:en}
+IC.phone='<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>';
+IC.micx='<path d="M1 1l22 22M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.8M17 16.9A7 7 0 0 1 5 11M19 11a7 7 0 0 1-.1 1.2M12 18v3"/>';
+IC.chev='<path d="M6 9l6 6 6-6"/>';
+
+function vcErr(r){
+  if(r.net)return MRG.t("msgNet");
+  var c=r.error&&r.error.code;
+  var m={
+    nosetup:VT("تماس صوتی روی سرور فعال نشده است (فایل SQL تماس صوتی اجرا نشده).","Voice calls aren't enabled on the server (SQL not run)."),
+    self:VT("نمی‌توانید به خودتان زنگ بزنید.","You can't call yourself."),
+    busy:VT("شما همین حالا در یک تماس هستید.","You're already in a call."),
+    peer_busy:VT("کاربر در حال تماس دیگری است.","The user is on another call."),
+    not_member:VT("شما عضو این گروه نیستید.","You aren't a member of this group."),
+    full:VT("ظرفیت تماس تکمیل است (حداکثر ۸ نفر).","The call is full (max 8 people)."),
+    ended:VT("این تماس به پایان رسیده است.","This call has ended."),
+    forbidden:VT("اجازه‌ی این تماس را ندارید.","You can't join this call.")
+  };
+  return m[c]||errText(r);
+}
+function vcReason(w){
+  var m={
+    declined:VT("تماس رد شد.","Call declined."),
+    missed:VT("پاسخی داده نشد.","No answer."),
+    cancelled:VT("تماس لغو شد.","Call cancelled."),
+    hangup:VT("تماس پایان یافت.","Call ended."),
+    dropped:VT("ارتباط تماس قطع شد.","The call was disconnected.")
+  };
+  return m[w]||m.hangup;
+}
+function vcAudioCtx(){
+  try{
+    if(!vcAC)vcAC=new(window.AudioContext||window.webkitAudioContext)();
+    if(vcAC.state==="suspended")vcAC.resume();
+  }catch(e){}
+  return vcAC;
+}
+function vcMedia(){
+  if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject({k:"unsupported"});
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+}
+function vcMediaErr(e){
+  if(micBadOrigin()){toast(micOriginMsg());return}
+  toast(e&&e.k==="unsupported"
+    ?VT("مرورگر شما از تماس صوتی پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support voice calls, or the page isn't served over HTTPS.")
+    :VT("دسترسی به میکروفون ممکن نشد. اجازه‌ی میکروفون را بررسی کنید.","Couldn't access the microphone. Check the microphone permission."));
+}
+function vcStopStream(s){try{s.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+
+/* --- زنگ (صدای ساده با WebAudio) --- */
+function vcBeep(f1,f2,dur){
+  var ac=vcAudioCtx();if(!ac||ac.state!=="running")return;
+  try{
+    var g=ac.createGain(),t=ac.currentTime;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.07,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    g.connect(ac.destination);
+    [f1,f2].forEach(function(f){if(!f)return;var o=ac.createOscillator();o.type="sine";o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+dur+0.05)});
+  }catch(e){}
+}
+function vcRing(mode){
+  clearInterval(vcRingT);vcRingT=null;
+  if(!mode)return;
+  var play=function(){
+    if(mode==="in"){vcBeep(440,480,0.35);setTimeout(function(){vcBeep(440,480,0.35)},500);if(navigator.vibrate)try{navigator.vibrate([250,120,250])}catch(e){}}
+    else vcBeep(425,0,0.9);
+  };
+  play();vcRingT=setInterval(play,mode==="in"?2600:3500);
+}
+
+/* --- شروع تماس --- */
+function vcFromHead(k){
+  vcAudioCtx();
+  if(isRoom(k))vcStart({p_room:rid(k)});else vcStart({p_peer:k});
+}
+function vcJoinRoom(id){vcAudioCtx();vcStart({p_room:String(id)})}
+function vcStart(args){
+  if(VC||VI||vcPending){if(VC)toast(vcErr({error:{code:"busy"}}));return}
+  vcPending=true;var st=S;
+  vcMedia().then(function(stream){
+    call("mrg_call_start",args).then(function(r){
+      vcPending=false;
+      if(S!==st){vcStopStream(stream);if(r.ok&&r.call)call("mrg_call_leave",{p_call:r.call.id});return}
+      if(!r.ok){vcStopStream(stream);toast(vcErr(r));return}
+      vcEnter(r,stream);
+    });
+  },function(e){vcPending=false;vcMediaErr(e)});
+}
+function vcEnter(r,stream){
+  vcRing(false);
+  var c=r.call,me=r.me||S.me.uid;
+  VC={id:c.id,kind:c.kind,room:c.room||"",me:me,
+    peer:c.kind==="private"?(c.caller===me?c.callee:c.caller):"",
+    status:(c.kind==="private"&&c.status==="ringing"&&c.caller===me)?"calling":"connecting",
+    stream:stream,pcs:{},sid:uuid().replace(/-/g,"").slice(0,12),muted:false,min:false,t0:0,
+    sq:Promise.resolve(),rq:Promise.resolve(),members:[],meAt:r.me_at||0,an:{}};
+  VI=null;vcSince=0;vcSigOld="";++vcSeq;
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){vcWake=w},function(){})}catch(e){}
+  vcLevelsStart();
+  vcMembers(r.members||[],true);
+  clearInterval(vcClock);vcClock=setInterval(vcTick,1000);
+  vcPaint();vcPaintBar();vcSchedule(true);
+  if(VC.status==="calling")vcRing("out");
+}
+
+/* --- تماس ورودی --- */
+function vcIncoming(inc){
+  VI={id:inc.id,from:inc.from};
+  ensureSenders([inc.from]);
+  vcAudioCtx();vcRing("in");vcPaint();
+}
+function vcDismissIncoming(msg){
+  VI=null;vcRing(false);vcPaint();
+  if(msg)toast(msg);
+}
+function vcAccept(){
+  if(!VI)return;
+  var inc=VI,st=S;vcAudioCtx();vcRing(false);
+  vcMedia().then(function(stream){
+    call("mrg_call_join",{p_call:inc.id}).then(function(r){
+      if(S!==st){vcStopStream(stream);return}
+      if(!r.ok){vcStopStream(stream);toast(vcErr(r));vcDismissIncoming();return}
+      vcEnter(r,stream);
+    });
+  },function(e){vcMediaErr(e);vcDecline()});
+}
+function vcDecline(){
+  if(!VI)return;
+  call("mrg_call_leave",{p_call:VI.id,p_decline:true});
+  vcDismissIncoming();
+}
+
+/* --- پایان تماس --- */
+function vcHangup(){vcEnd(false,"")}
+function vcEnd(remote,reason){
+  var c=VC;if(!c)return;
+  VC=null;++vcSeq;
+  if(!remote&&S)call("mrg_call_leave",{p_call:c.id});
+  Object.keys(c.pcs).forEach(function(u){
+    var P=c.pcs[u];clearTimeout(P.ft);
+    try{P.pc.close()}catch(e){}
+    if(P.audio){try{P.audio.srcObject=null}catch(e){}P.audio.remove()}
+  });
+  Object.keys(c.an||{}).forEach(function(u){try{c.an[u].src.disconnect()}catch(e){}});
+  vcStopStream(c.stream);
+  try{if(vcWake){vcWake.release();vcWake=null}}catch(e){}
+  clearInterval(vcClock);vcClock=null;
+  vcRing(false);vcLevelsStop();vcSigOld="";vcPaint();vcPaintBar();
+  if(remote)toast(vcReason(reason));
+  if(S)vcSchedule(true);
+}
+function vcShutdown(){
+  clearTimeout(vcTm);vcTm=null;
+  if(VC)vcEnd(false,"");
+  VI=null;vcRing(false);vcRoomCalls={};vcOff=false;vcPolling=false;vcPending=false;vcSince=0;vcSigOld="";
+  if(vcEl){vcEl.remove();vcEl=null}
+}
+
+/* --- اتصال همتا به همتا --- */
+function vcState(pc){
+  var s=pc.connectionState||pc.iceConnectionState||"";
+  if(s==="connected"||s==="completed")return"on";
+  if(s==="disconnected")return"weak";
+  if(s==="failed")return"failed";
+  return"connecting";
+}
+function vcPeer(uid){
+  var old=VC.pcs[uid],tries=old?old.tries:0;
+  if(old)vcClosePeer(uid);
+  var pc=new RTCPeerConnection({iceServers:VCFG.ice});
+  var P={uid:uid,pc:pc,ice:[],rd:false,rsid:"",stream:null,audio:null,st:"connecting",tries:tries,ft:0};
+  VC.pcs[uid]=P;
+  VC.stream.getTracks().forEach(function(t){pc.addTrack(t,VC.stream)});
+  pc.onicecandidate=function(e){
+    if(e.candidate&&VC&&VC.pcs[uid]===P)vcSend(uid,"ice",{c:e.candidate.toJSON?e.candidate.toJSON():e.candidate,sid:VC.sid});
+  };
+  pc.ontrack=function(e){
+    if(!VC||VC.pcs[uid]!==P)return;
+    P.stream=(e.streams&&e.streams[0])||new MediaStream([e.track]);
+    if(!P.audio){
+      P.audio=document.createElement("audio");P.audio.autoplay=true;
+      P.audio.setAttribute("playsinline","");P.audio.style.display="none";document.body.appendChild(P.audio);
+    }
+    P.audio.srcObject=P.stream;
+    var pr=P.audio.play();if(pr&&pr.catch)pr.catch(function(){});
+    vcWatch(P.stream,uid);
+  };
+  var onst=function(){
+    if(!VC||VC.pcs[uid]!==P)return;
+    var s=vcState(pc);P.st=s;clearTimeout(P.ft);
+    if(s==="on"){
+      P.tries=0;
+      if(!VC.t0){VC.t0=Date.now()}
+      VC.status="active";vcRing(false);
+    }else if(s==="weak"){P.ft=setTimeout(function(){vcFail(uid,P)},7000)}
+    else if(s==="failed"){vcFail(uid,P)}
+    vcPaint();
+  };
+  pc.onconnectionstatechange=onst;pc.oniceconnectionstatechange=onst;
+  return P;
+}
+function vcClosePeer(uid){
+  var P=VC&&VC.pcs[uid];if(!P)return;
+  clearTimeout(P.ft);delete VC.pcs[uid];
+  try{P.pc.onicecandidate=P.pc.ontrack=P.pc.onconnectionstatechange=P.pc.oniceconnectionstatechange=null;P.pc.close()}catch(e){}
+  if(P.audio){try{P.audio.srcObject=null}catch(e){}P.audio.remove()}
+  if(VC.an&&VC.an[uid]){try{VC.an[uid].src.disconnect()}catch(e){}delete VC.an[uid]}
+}
+function vcOlder(m){return m.at<VC.meAt||(m.at===VC.meAt&&m.uid<VC.me)}
+function vcFail(uid,P){
+  if(!VC||VC.pcs[uid]!==P)return;
+  P.st="failed";vcPaint();
+  var m=null;VC.members.forEach(function(x){if(x.uid===uid)m=x});
+  if(P.tries<3&&m&&vcOlder(m)){
+    P.tries++;
+    vcOffer(uid);
+  }
+}
+function vcOffer(uid){
+  if(!VC)return;
+  var P=vcPeer(uid);
+  P.pc.createOffer().then(function(o){return P.pc.setLocalDescription(o)}).then(function(){
+    vcSend(uid,"offer",{sdp:P.pc.localDescription.sdp,sid:VC.sid});
+  }).catch(function(){});
+}
+function vcSend(to,kind,payload){
+  if(!VC)return;var id=VC.id;
+  VC.sq=VC.sq.then(function(){
+    if(!VC||VC.id!==id)return;
+    return call("mrg_call_signal",{p_call:id,p_to:to,p_kind:kind,p_payload:payload});
+  });
+}
+function vcFlush(P){
+  var a=P.ice.splice(0);
+  return Promise.all(a.map(function(c){return P.pc.addIceCandidate(c).catch(function(){})}));
+}
+function vcHandle(s){
+  if(!VC)return Promise.resolve();
+  var p=s.payload||{},u=s.from,P=VC.pcs[u];
+  if(s.kind==="offer"){
+    P=vcPeer(u);P.rsid=p.sid||"";var Q=P;
+    return Q.pc.setRemoteDescription({type:"offer",sdp:p.sdp})
+      .then(function(){Q.rd=true;return vcFlush(Q)})
+      .then(function(){return Q.pc.createAnswer()})
+      .then(function(a){return Q.pc.setLocalDescription(a)})
+      .then(function(){if(VC&&VC.pcs[u]===Q)vcSend(u,"answer",{sdp:Q.pc.localDescription.sdp,sid:VC.sid})})
+      .catch(function(){});
+  }
+  if(!P)return Promise.resolve();
+  if(s.kind==="answer"){
+    if(P.pc.signalingState!=="have-local-offer")return Promise.resolve();
+    P.rsid=p.sid||"";
+    return P.pc.setRemoteDescription({type:"answer",sdp:p.sdp}).then(function(){P.rd=true;return vcFlush(P)}).catch(function(){});
+  }
+  if(s.kind==="ice"){
+    if((p.sid||"")!==P.rsid||!p.c)return Promise.resolve();
+    if(P.rd)return P.pc.addIceCandidate(p.c).catch(function(){});
+    P.ice.push(p.c);
+  }
+  return Promise.resolve();
+}
+function vcMembers(list,first){
+  if(!VC)return;
+  var live={};list.forEach(function(m){live[m.uid]=1});
+  VC.members=list;
+  Object.keys(VC.pcs).forEach(function(u){if(!live[u])vcClosePeer(u)});
+  var need=[];list.forEach(function(m){if(m.uid!==VC.me)need.push(m.uid)});
+  if(need.length)ensureSenders(need);
+  if(first)list.forEach(function(m){
+    if(m.uid!==VC.me&&vcOlder(m)&&!VC.pcs[m.uid])vcOffer(m.uid);
+  });
+}
+
+/* --- نشانگر صحبت کردن --- */
+function vcWatch(stream,uid){
+  try{
+    var ac=vcAudioCtx();if(!ac||!VC)return;
+    var src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=512;src.connect(an);
+    VC.an[uid]={an:an,src:src,buf:new Uint8Array(an.fftSize)};
+  }catch(e){}
+}
+function vcLevelsStart(){
+  vcLevelsStop();
+  vcWatch(VC.stream,VC.me);
+  vcLvT=setInterval(function(){
+    if(!VC||!VC.an||!vcEl)return;
+    Object.keys(VC.an).forEach(function(u){
+      var o=VC.an[u];if(!o)return;
+      o.an.getByteTimeDomainData(o.buf);
+      var s=0;for(var i=0;i<o.buf.length;i++){var v=(o.buf[i]-128)/128;s+=v*v}
+      var on=Math.sqrt(s/o.buf.length)>0.035&&!(u===VC.me&&VC.muted);
+      [].forEach.call(vcEl.querySelectorAll(".vc-tile"),function(el){if(el.getAttribute("data-vu")===u)el.classList.toggle("sp",on)});
+    });
+  },180);
+}
+function vcLevelsStop(){clearInterval(vcLvT);vcLvT=null}
+
+/* --- پرسش دوره‌ای از سرور --- */
+function vcSchedule(now){
+  clearTimeout(vcTm);
+  if(!S||vcOff)return;
+  var d=now?0:(VC?1000:(VI?2000:(document.visibilityState==="visible"?3000:9000)));
+  vcTm=setTimeout(vcPoll,d);
+}
+function vcPoll(){
+  if(!S||vcOff)return;
+  if(vcPolling){vcSchedule();return}
+  vcPolling=true;
+  var st=S,seq=vcSeq,id=VC?VC.id:null;
+  var rooms=(S.rooms||[]).filter(function(r){return r.kind==="group"}).slice(0,60).map(function(r){return String(r.id)});
+  call("mrg_call_poll",{p_call:id,p_since:id?vcSince:0,p_rooms:rooms}).then(function(r){
+    vcPolling=false;
+    if(S!==st)return;
+    if(!r.ok){
+      if(r.error&&r.error.code==="nosetup"){vcOff=true;return}
+      vcSchedule();return;
+    }
+    if(seq===vcSeq)vcApply(r);
+    vcSchedule();
+  });
+}
+function vcApply(r){
+  if(r.me&&S&&r.me!==S.me.uid&&!vcWarned){vcWarned=true;try{console.warn("[MRG call] uid mismatch:",r.me,S.me.uid)}catch(e){}}
+  var m={};(r.rooms||[]).forEach(function(x){m[x.room]=x});vcRoomCalls=m;
+  if(VC){
+    var c=r.call;
+    if(!c||c.status==="ended"||r.live===false){vcEnd(true,(c&&c.reason)||"dropped");return}
+    vcSince=Math.max(vcSince,r.max||0);
+    vcMembers(r.members||[],false);
+    if(VC.status==="calling"&&c.status==="active"){VC.status="connecting";vcRing(false)}
+    (r.signals||[]).forEach(function(s){VC.rq=VC.rq.then(function(){return vcHandle(s)})});
+    vcPaint();
+  }else if(!vcPending){
+    var inc=(r.incoming||[])[0];
+    if(inc&&(!VI||VI.id!==inc.id))vcIncoming(inc);
+    else if(!inc&&VI)vcDismissIncoming(VT("تماس از دست رفت.","Missed call."));
+  }
+  vcPaintBar();
+}
+
+/* --- رابط کاربری --- */
+function vcTitle(){
+  if(VC){
+    if(VC.kind==="group"){var r=roomById(VC.room);return r?r.name:VT("تماس گروهی","Group call")}
+    return dn(U[VC.peer])||"…";
+  }
+  return VI?(dn(U[VI.from])||"…"):"";
+}
+function vcFmt(ms){
+  var s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);s%=60;
+  var t=(m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+  return MRG.lang()==="fa"?t.replace(/\d/g,function(d){return"۰۱۲۳۴۵۶۷۸۹".charAt(+d)}):t;
+}
+function vcSub(){
+  if(!VC)return VT("تماس صوتی ورودی…","Incoming voice call…");
+  if(VC.status==="calling")return VT("در حال زنگ خوردن…","Ringing…");
+  if(VC.t0)return vcFmt(Date.now()-VC.t0);
+  if(VC.kind==="group"&&VC.members.length<2)return VT("منتظر پیوستن دیگران…","Waiting for others to join…");
+  return VT("در حال اتصال…","Connecting…");
+}
+function vcTick(){
+  if(!vcEl)return;
+  var t=vcSub();
+  [].forEach.call(vcEl.querySelectorAll("[data-vt]"),function(e){if(e.textContent!==t)e.textContent=t});
+}
+function vcToggleMute(){
+  if(!VC)return;
+  VC.muted=!VC.muted;
+  VC.stream.getAudioTracks().forEach(function(t){t.enabled=!VC.muted});
+  vcPaint();
+}
+function vcMin(v){if(VC){VC.min=v;vcPaint()}}
+function vcLabel(uid){
+  if(!VC)return"";
+  if(uid===VC.me)return VC.muted?VT("بی‌صدا","Muted"):"";
+  var P=VC.pcs[uid];
+  if(!P)return VC.status==="calling"?VT("در حال زنگ خوردن…","Ringing…"):VT("در حال اتصال…","Connecting…");
+  return P.st==="on"?"":P.st==="weak"?VT("اتصال ضعیف","Weak connection"):P.st==="failed"?VT("قطع شد","Disconnected"):VT("در حال اتصال…","Connecting…");
+}
+function vcTile(uid,label){
+  var me=VC?VC.me:(S&&S.me.uid);
+  return h("div",{class:"vc-tile","data-vu":uid},avatar(uid,88),
+    h("div",{class:"vc-nm",text:uid===me?VT("شما","You"):(dn(U[uid])||"…")}),
+    h("div",{class:"vc-st",text:label||""}));
+}
+function vcBtn(cls,ic,label,fn,extra){
+  return h("button",{class:"vc-b "+cls,type:"button","aria-label":label,title:label,onclick:fn},icon(ic));
+}
+function vcPaint(){
+  if(!S||(!VC&&!VI)){if(vcEl){vcEl.remove();vcEl=null}vcSigOld="";return}
+  var sig;
+  if(VC){
+    var ids=[VC.me];VC.members.forEach(function(m){if(ids.indexOf(m.uid)<0)ids.push(m.uid)});
+    if(VC.kind==="private"&&ids.indexOf(VC.peer)<0)ids.push(VC.peer);
+    sig=JSON.stringify(["c",VC.id,VC.min,VC.muted,VC.status,vcTitle(),ids.map(function(u){return[u,vcLabel(u),dn(U[u])]})]);
+    if(sig===vcSigOld){vcTick();return}
+    vcSigOld=sig;
+    if(!vcEl){vcEl=h("div",{class:"vc-ov",role:"dialog","aria-live":"polite"});document.body.appendChild(vcEl)}
+    vcEl.classList.toggle("min",!!VC.min);
+    vcEl.textContent="";
+    var title=vcTitle();
+    var muteFull=vcBtn("mute"+(VC.muted?" on":""),VC.muted?"micx":"mic",VT("بی‌صدا","Mute"),vcToggleMute);
+    var endFull=vcBtn("end","phone",VT("قطع تماس","Hang up"),vcHangup);
+    var grid=h("div",{class:"vc-grid"});
+    ids.forEach(function(u){grid.appendChild(vcTile(u,vcLabel(u)))});
+    vcEl.appendChild(h("div",{class:"vc-full"},
+      h("div",{class:"vc-top"},
+        h("button",{class:"vc-b sm vc-minb",type:"button","aria-label":VT("کوچک کردن","Minimize"),title:VT("کوچک کردن","Minimize"),onclick:function(){vcMin(true)}},icon("chev")),
+        h("div",{class:"vc-title",text:title}),
+        h("div",{class:"vc-sub","data-vt":"",text:vcSub()})),
+      grid,
+      h("div",{class:"vc-ctl"},muteFull,endFull)));
+    vcEl.appendChild(h("div",{class:"vc-mini"},
+      h("button",{class:"vc-mn",type:"button",onclick:function(){vcMin(false)}},
+        h("span",{class:"vc-mt",text:title}),h("span",{class:"vc-ms","data-vt":"",text:vcSub()})),
+      vcBtn("sm mute"+(VC.muted?" on":""),VC.muted?"micx":"mic",VT("بی‌صدا","Mute"),vcToggleMute),
+      vcBtn("sm end","phone",VT("قطع تماس","Hang up"),vcHangup)));
+  }else{
+    sig=JSON.stringify(["i",VI.id,dn(U[VI.from])]);
+    if(sig===vcSigOld)return;
+    vcSigOld=sig;
+    if(!vcEl){vcEl=h("div",{class:"vc-ov",role:"dialog","aria-live":"assertive"});document.body.appendChild(vcEl)}
+    vcEl.classList.remove("min");
+    vcEl.textContent="";
+    vcEl.appendChild(h("div",{class:"vc-full"},
+      h("div",{class:"vc-top"},h("div",{class:"vc-title",text:vcTitle()}),h("div",{class:"vc-sub",text:vcSub()})),
+      h("div",{class:"vc-grid"},vcTile(VI.from,"")),
+      h("div",{class:"vc-ctl"},vcBtn("end","phone",VT("رد کردن","Decline"),vcDecline),vcBtn("ok","phone",VT("پاسخ","Accept"),vcAccept))));
+  }
+}
+function vcHeadBtn(k){
+  var ok;
+  if(isRoom(k)){var r=roomById(rid(k));ok=!!r&&r.kind==="group"}
+  else ok=!!U[k]&&k!==S.me.uid;
+  if(!ok)return null;
+  var lb=VT("تماس صوتی","Voice call");
+  return h("button",{class:"ib vc-hb",type:"button","aria-label":lb,title:lb,onclick:function(){vcFromHead(k)}},icon("phone"));
+}
+function vcPaintBar(){
+  var b=E.vcb;if(!b||!b.isConnected)return;
+  var k=S&&S.open;
+  var rc=(k&&isRoom(k))?vcRoomCalls[rid(k)]:null;
+  if(!rc||(VC&&VC.id===rc.call)){b.hidden=true;b.textContent="";return}
+  var n=+rc.count||0;
+  b.hidden=false;b.textContent="";
+  b.appendChild(icon("phone"));
+  b.appendChild(h("span",{class:"vc-bt",text:VT("تماس صوتی گروه در جریان است · "+n+" نفر","Group voice call in progress · "+n+" in call")}));
+  b.appendChild(h("button",{class:"vc-join",type:"button",onclick:function(){vcJoinRoom(rid(k))}},VT("پیوستن","Join")));
+}
+window.addEventListener("pagehide",function(){
+  var N=window.MRGNET;
+  if(VC&&N){try{fetch(N.url+"/rest/v1/rpc/mrg_call_leave",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:N.key},body:JSON.stringify({p_token:N.token(),p_call:VC.id})})}catch(e){}}
+});
+document.addEventListener("visibilitychange",function(){if(S&&document.visibilityState==="visible"&&!vcOff)vcSchedule(true)});
+MRG.subscribe(function(){vcSigOld="";if(VC||VI)vcPaint();vcPaintBar()});
+
+
 /* ---------- شروع / پایان ---------- */
 function start(user,prof){
   stop();
@@ -3580,12 +4044,13 @@ function start(user,prof){
     if(r.ok&&r.me){
       S.me=r.me;U[r.me.uid]=r.me;
       if(r.me.avatar)AV[r.me.uid]={v:r.me.av,a:r.me.avatar};
-      paintAll();renderSide();boot();
+      paintAll();renderSide();boot();vcSchedule(true);
     }else if(r.error&&r.error.code==="nosetup"){S.setupErr=true;renderMain()}
     else{toast(errText(r));S.timer=setTimeout(function(){if(S===st)start(user,prof)},5000)}
   });
 }
 function stop(){
+  vcShutdown();
   if(S){clearTimeout(S.timer);clearTimeout(qt)}clearTimeout(rtm);clearTimeout(rqt);rbusy=false;
   if(R)stopRec(false);Object.keys(PL).forEach(function(k){if(PL[k].a)PL[k].a.pause()});PL={};
   S=null;closeViewer();clearInterval(trayIv);U={};
@@ -3610,6 +4075,49 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 })();
 
 </script>
+
+<style id="mrg-call-css">
+/* تماس صوتی */
+.vc-hb{color:var(--brand)}
+.vc-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--brand);color:var(--on);font-size:14px}
+.vc-bar[hidden]{display:none}
+.vc-bar svg{width:20px;height:20px;flex:none}
+.vc-bar .vc-bt{flex:1;min-width:0}
+.vc-join{background:#fff;color:#0e2a33;border-radius:999px;padding:4px 16px;font-weight:700;font-size:14px;cursor:pointer;flex:none}
+.vc-ov{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;color:#fff;
+  background:radial-gradient(120% 90% at 50% 0%,#1f6f78 0%,#0e2a33 55%,#08141a 100%);
+  padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));font-family:var(--font)}
+.vc-full{display:flex;flex-direction:column;align-items:center;flex:1;width:100%;min-height:0}
+.vc-top{text-align:center;width:100%;position:relative;padding:0 48px}
+.vc-title{font-size:21px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-sub{opacity:.8;font-size:14px;margin-top:4px;min-height:1.4em}
+.vc-minb{position:absolute;top:-4px;inset-inline-start:0}
+.vc-grid{flex:1;display:flex;flex-wrap:wrap;gap:22px 18px;justify-content:center;align-content:center;overflow:auto;width:100%;max-width:640px;padding:16px 0;min-height:0}
+.vc-tile{width:112px;text-align:center}
+.vc-tile .av{margin:0 auto;border-radius:50%;box-shadow:0 0 0 0 #5eead4;transition:box-shadow .18s}
+.vc-tile.sp .av{box-shadow:0 0 0 4px #5eead4,0 0 26px 4px #5eead477}
+.vc-nm{margin-top:10px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-st{font-size:12px;opacity:.7;min-height:1.3em}
+.vc-ctl{display:flex;gap:26px;align-items:center;justify-content:center;padding-top:8px}
+.vc-b{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:#ffffff26;color:#fff;cursor:pointer;flex:none;transition:transform .12s,background .15s}
+.vc-b:active{transform:scale(.92)}
+.vc-b svg{width:27px;height:27px}
+.vc-b.on{background:#fff;color:#0e2a33}
+.vc-b.end{background:#e5484d}
+.vc-b.ok{background:#2fbf71}
+.vc-b.end svg{transform:rotate(135deg)}
+.vc-b.sm{width:38px;height:38px}
+.vc-b.sm svg{width:20px;height:20px}
+.vc-mini{display:none}
+.vc-ov.min{inset:auto;top:calc(8px + env(safe-area-inset-top,0px));inset-inline:12px;margin-inline:auto;width:fit-content;max-width:calc(100% - 24px);
+  flex-direction:row;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;background:#0e2a33;box-shadow:0 8px 24px #0006}
+.vc-ov.min .vc-full{display:none}
+.vc-ov.min .vc-mini{display:flex;align-items:center;gap:8px}
+.vc-mn{display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:0 10px;color:#fff;cursor:pointer;min-width:0}
+.vc-mt{font-weight:700;font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vc-ms{font-size:12px;opacity:.8}
+.toast{z-index:90!important}
+</style>
 
 <style id="mrg-section-motion-css">
 @keyframes mrgSectionEnter{0%{opacity:0;transform:translate3d(0,14px,0) scale(.992);filter:blur(2px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
