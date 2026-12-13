@@ -541,6 +541,22 @@ html[dir=ltr]{--mo-dx:-18px;--mo-sx:28px}
 .b.mo-gin{position:relative;margin-left:42px}
 .mo-gav{position:absolute;left:-42px;bottom:0;width:32px;height:32px;font-size:13px;cursor:pointer}
 .mo-chk .mo-hint{font-weight:400}
+
+/* ===== پین پیام و پیام‌های ذخیره‌شده ===== */
+.mo-pin{flex:none;display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;padding-inline:12px 4px;background:var(--panel);border-bottom:1px solid var(--line)}
+.mo-pin[hidden]{display:none!important}
+.mo-pin-b{flex:1;min-width:0;display:flex;align-items:stretch;gap:10px;text-align:start;padding:3px 6px;border-radius:8px;cursor:pointer}
+.mo-pin-b:hover{background:var(--hover)}
+.mo-pin-l{width:3px;border-radius:2px;background:var(--brand);flex:none}
+.mo-pin-t{min-width:0;display:flex;flex-direction:column;line-height:1.5}
+.mo-pin-t b{font-size:13px;font-weight:500;color:var(--brand)}
+.mo-pin-t span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-pin .ib{width:34px;height:34px}
+.b.mo-flash{outline:2px solid var(--brand);outline-offset:2px}
+.mo-sav{background:linear-gradient(145deg,#2a8a94,var(--brand));color:#fff}
+.mo-sav svg{width:22px;height:22px}
+.item.on .mo-sav{background:var(--on);color:var(--brand)}
+.mo-src{cursor:pointer}.mo-src:hover{color:var(--brand)}
 </style></head>
   <body>
     <div id="mrgo" hidden></div>
@@ -1308,7 +1324,7 @@ function renderSide0(){
   var q=S.q.trim(),ql=q.replace(/^@+/,"").toLowerCase();
   E.list.textContent="";E.q.placeholder=T("searchUsers");paintMe();renderTray();
   if(!q){
-    var mrgAll=allItems();
+    var mrgAll=allItems();E.list.appendChild(savedItem());
     if(!mrgAll.length)E.list.appendChild(h("li",{class:"empty"},h("h2",{text:T("noChatsTitle")}),T("noChatsText")));
     mrgAll.forEach(function(it){E.list.appendChild(it.r?roomItem(it.r):chatItem(it.c))});
     return;
@@ -1356,7 +1372,7 @@ function openChat(uid){
   if(!U[uid])return;
   S.seen={};
   if(R)stopRec(false);
-  S.open=uid;S.reply=null;S.edit=null;S.pf=null;
+  S.open=uid;S.saved=false;S.reply=null;S.edit=null;S.pf=null;
   var fresh=!S.msgs[uid];
   if(fresh)S.msgs[uid]=[];
   renderMain();renderSide();
@@ -1365,14 +1381,15 @@ function openChat(uid){
 }
 function closeChat(){if(R)stopRec(false);S.open=null;renderMain();renderSide();if(S.started)schedule()}
 function renderMain(){
-  E.main.textContent="";E.app.classList.toggle("in",!!S.open);E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=null;
-  var mrgViewKey=S.setupErr?"setup":(S.open?"chat:"+S.open:"home");
+  E.main.textContent="";E.app.classList.toggle("in",!!(S.open||S.saved));E.msgs=E.ta=E.bar=E.comp=E.rec=E.micBtn=E.sendBtn=E.pin=E.svBox=E.svTa=E.svSub=null;
+  var mrgViewKey=S.setupErr?"setup":(S.open?"chat:"+S.open:(S.saved?"saved":"home"));
   function mrgAnimateSection(){if(mrgViewKey!==mrgLastMainView){var node=E.main.firstElementChild;if(node)node.classList.add("mrg-section-enter");mrgLastMainView=mrgViewKey;}}
   if(S.setupErr){
     E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("setupTitle")}),T("setupText"),
       h("div",null,h("button",{class:"btn",type:"button",onclick:function(){S.setupErr=false;renderMain();boot()}},T("retryLoad")))));
     mrgAnimateSection();return;
   }
+  if(!S.open&&S.saved){renderSaved();mrgAnimateSection();return}
   if(!S.open){E.main.appendChild(h("div",{class:"empty"},h("h2",{text:T("startTitle")}),T("startText")));mrgAnimateSection();return}
   var uid=S.open,u=U[uid];
   E.hName=h("div",{class:"name"});E.hSub=h("div",{class:"sub"});
@@ -1391,9 +1408,10 @@ function renderMain(){
   E.sendBtn=h("button",{class:"ib send mo-send",type:"button","aria-label":MRG.t("send"),title:MRG.t("send"),onclick:send},icon("send"));
   E.micBtn=h("button",{class:"ib send",type:"button","aria-label":T("voiceMsg"),title:T("voiceMsg"),onclick:startRec},icon("mic"));
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
-  E.main.appendChild(h("section",{class:"cv"},head,E.msgs,E.bar,comp));
+  E.pin=h("div",{class:"mo-pin",hidden:true});
+  E.main.appendChild(h("section",{class:"cv"},head,E.pin,E.msgs,E.bar,comp));
   mrgAnimateSection();roomPostRender(comp);
-  updateHead();updateBar();renderMsgs(true);
+  updateHead();updateBar();renderMsgs(true);updatePinBar();
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
 function updateHead(){
@@ -1451,6 +1469,7 @@ function renderMsgs(mode){
   if(mode==="prepend")box.scrollTop=box.scrollHeight-ph+pt;
   else if(near)box.scrollTop=box.scrollHeight;
   else box.scrollTop=pt;
+  updatePinBar();
 }
 function msgEl(m){
   var mine=m.from===S.me.uid;
@@ -1478,7 +1497,7 @@ function msgEl(m){
   }
   var tick="";
   if(mine){tick=(isRoom(m.to)&&!m.state)?"":m.state==="sending"?" 🕓":m.state==="failed"?" ⚠":m.read?" ✓✓":" ✓"}
-  b.appendChild(h("div",{class:"meta"},(m.edited?MRG.t("edited"):"")+MRG.fmt("time",m.ts),
+  b.appendChild(h("div",{class:"meta"},isPinned(S.open,m.id)?"📌 ":"",(m.edited?MRG.t("edited"):"")+MRG.fmt("time",m.ts),
     mine?h("span",{class:m.read&&!m.state?"rd":"",text:tick}):null));
   if(isRoom(m.to))decorateRoomMsg(b,m);
   return b;
@@ -1506,6 +1525,8 @@ function openMsgMenu(e,m){
     items.push({label:MRG.t("reply"),fn:function(){startReply(m)}});
     if(m.body)items.push({label:MRG.t("copy"),fn:function(){
       (navigator.clipboard?navigator.clipboard.writeText(m.body):Promise.reject()).catch(function(){toast(MRG.t("copyFail"))})}});
+    items.push({label:isPinned(S.open,m.id)?MRG.t("unpin"):MRG.t("pin"),fn:function(){togglePin(m)}});
+    if(m.voice==null)items.push({label:T("saveMsg"),fn:function(){saveMsg(m)}});
     if(mine&&m.body!==undefined&&m.voice==null)items.push({label:MRG.t("edit"),fn:function(){startEdit(m)}});
     if(mine||(isRoom(m.to)&&roomMod(m.to)))items.push({label:MRG.t("del"),cls:"del",fn:function(){delMsg(m)}});
   }
@@ -1745,7 +1766,7 @@ function openMenu(){
   var r=E.dots.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
   showMenu(rtl?r.left:r.right-170,r.bottom+4,[
     {label:T("myProfile"),fn:function(){showProfile(S.me.uid)}},
-    {label:T("addStory"),fn:openCompose},{label:T("gNewGroup"),fn:function(){openCreate("group")}},{label:T("gNewChannel"),fn:function(){openCreate("channel")}},{label:T("gJoin"),fn:openJoinPrompt},
+    {label:T("savedTitle"),fn:openSaved},{label:T("addStory"),fn:openCompose},{label:T("gNewGroup"),fn:function(){openCreate("group")}},{label:T("gNewChannel"),fn:function(){openCreate("channel")}},{label:T("gJoin"),fn:openJoinPrompt},
     {label:MRG.t("themeToggle"),fn:function(){
       var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
       document.documentElement.dataset.theme=n;try{localStorage.setItem("mrgram-theme",n)}catch(e){}}},
@@ -2424,7 +2445,7 @@ function confirmDeleteChat(uid){
 }
 function dropChatLocal(uid){
   S.chats=S.chats.filter(function(c){return c.peer.uid!==uid});
-  delete S.msgs[uid];delete S.more[uid];
+  delete S.msgs[uid];delete S.more[uid];dropPins(uid);
   if(S.open===uid){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain()}
   renderSide();updateTitle();
 }
@@ -2632,7 +2653,7 @@ function addRoomLocal(meta,avData){
 function dropRoomLocal(id){
   var k=rkey(id);
   S.rooms=(S.rooms||[]).filter(function(x){return x.id!==id});
-  delete S.msgs[k];delete S.more[k];delete S.rseq[id];
+  delete S.msgs[k];delete S.more[k];delete S.rseq[id];dropPins(k);
   if(S.open===k){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain()}
   closeOv();renderSide();updateTitle();
 }
@@ -3247,6 +3268,218 @@ function roomHeadMenu(e){
   if(has(r,"settings"))items.push({label:T("gPerms"),fn:function(){roomSettings(r.id)}});
   items.push(r.role==="owner"?{label:T("gDeleteRoom"),cls:"del",fn:function(){confirmRoom("delete",r.id)}}:{label:T("gLeave"),cls:"del",fn:function(){confirmRoom("leave",r.id)}});
   showMenu(rtl?b.left:b.right-170,b.bottom+4,items);
+}
+
+/* ---------- پین پیام و پیام‌های ذخیره‌شده (ذخیره‌ی محلی روی همین دستگاه) ---------- */
+IC.bookmark='<path d="M6 3h12v18l-6-4-6 4z"/>';
+Object.assign(D.fa,{
+savedTitle:"پیام‌های ذخیره‌شده",savedEmpty:"پیام‌ها و یادداشت‌هایتان را اینجا نگه دارید",
+saveMsg:"ذخیره در پیام‌های ذخیره‌شده",savedOk:"در پیام‌های ذخیره‌شده ذخیره شد.",
+alreadySaved:"این پیام قبلاً ذخیره شده است.",savedFull:"حداکثر ۳۰۰ مورد قابل ذخیره است؛ چند مورد را حذف کنید.",
+savedCount:function(n){return nf(n)+" مورد"},savedPh:"یادداشت بنویسید…",
+savedNoneTitle:"هنوز چیزی ذخیره نکرده‌اید",
+savedNoneText:"روی هر پیام بزنید و «ذخیره در پیام‌های ذخیره‌شده» را انتخاب کنید، یا همین‌جا یادداشت بنویسید. این موارد فقط روی همین دستگاه نگهداری می‌شوند.",
+goToMsg:"رفتن به پیام",savedDel:"حذف از ذخیره‌شده‌ها",
+pinnedMsg:"پیام پین‌شده",pinned:"پیام پین شد (فقط برای شما نمایش داده می‌شود).",unpinned:"پین برداشته شد.",
+pinLimit:"حداکثر ۲۰ پیام را می‌توان پین کرد.",pinGone:"پیام پیدا نشد؛ ممکن است حذف شده یا خیلی قدیمی باشد."
+});
+Object.assign(D.en,{
+savedTitle:"Saved Messages",savedEmpty:"Keep messages and notes here",
+saveMsg:"Save to Saved Messages",savedOk:"Saved to Saved Messages.",
+alreadySaved:"This message is already saved.",savedFull:"You can save up to 300 items; delete a few first.",
+savedCount:function(n){return nf(n)+(n===1?" item":" items")},savedPh:"Write a note…",
+savedNoneTitle:"Nothing saved yet",
+savedNoneText:"Tap any message and choose “Save to Saved Messages”, or write a note here. Items are stored on this device only.",
+goToMsg:"Go to message",savedDel:"Remove from saved",
+pinnedMsg:"Pinned message",pinned:"Message pinned (only you can see it).",unpinned:"Unpinned.",
+pinLimit:"You can pin up to 20 messages.",pinGone:"Message not found; it may have been deleted or is too old."
+});
+var PIN_MAX=20,SAVED_MAX=300;
+function lsKey(n){return "mrgo-"+n+":"+S.me.uid}
+function lsGet(n,d){try{var v=JSON.parse(localStorage.getItem(lsKey(n)));return v&&typeof v==="object"?v:d}catch(e){return d}}
+function lsSet(n,v){try{localStorage.setItem(lsKey(n),JSON.stringify(v));return true}catch(e){toast(MRG.t("storageFail"));return false}}
+function msgText(m){
+  if(m.deleted)return "";
+  if(m.voice!=null)return "🎤 "+T("voiceMsg");
+  var ic=m.file?(isImg(m.file)?"🖼 ":"📎 "):"";
+  return ic+(m.body||(m.file&&m.file.name)||"");
+}
+function canOpen(k){return isRoom(k)?!!roomById(rid(k)):!!U[k]}
+function srcName(k){if(isRoom(k)){var r=roomById(rid(k));return r?r.name:""}return dn(U[k])}
+
+/* --- پین --- */
+function pinsOf(k){
+  if(!S.pins){var v=lsGet("pins",{});S.pins=Array.isArray(v)?{}:v}
+  var a=S.pins[k];return Array.isArray(a)?a:[];
+}
+function isPinned(k,id){return !!k&&!!S&&pinsOf(k).some(function(p){return p.id===id})}
+function sortedPins(k){return pinsOf(k).slice().sort(function(x,y){return x.ts-y.ts})}
+function dropPins(k){if(S&&S.pins&&S.pins[k]){delete S.pins[k];lsSet("pins",S.pins)}}
+function storePins(k,a){if(a.length)S.pins[k]=a;else delete S.pins[k];return lsSet("pins",S.pins)}
+function togglePin(m){
+  var k=S.open;if(!k)return;
+  var a=pinsOf(k).slice(),i=a.findIndex(function(p){return p.id===m.id});
+  if(i>=0){a.splice(i,1);toast(T("unpinned"))}
+  else{
+    if(a.length>=PIN_MAX){toast(T("pinLimit"));return}
+    a.push({id:m.id,tx:msgText(m).replace(/\s+/g," ").slice(0,120),by:m.from,ts:m.ts});
+    toast(T("pinned"));
+  }
+  storePins(k,a);
+  S.pinIdx=S.pinIdx||{};
+  var s=sortedPins(k),j=s.findIndex(function(p){return p.id===m.id});
+  if(j>=0)S.pinIdx[k]=j;else delete S.pinIdx[k];
+  renderMsgs();
+}
+function unpinId(k,id){
+  storePins(k,pinsOf(k).filter(function(p){return p.id!==id}));
+  if(S.pinIdx)delete S.pinIdx[k];
+  toast(T("unpinned"));renderMsgs();
+}
+function updatePinBar(){
+  var box=E.pin;if(!box||!S||!S.open)return;
+  var k=S.open,arr=S.msgs[k]||[],a=pinsOf(k);
+  var kept=a.filter(function(p){var m=arr.find(function(x){return x.id===p.id});return !(m&&m.deleted)});
+  if(kept.length!==a.length)storePins(k,kept);
+  var s=sortedPins(k);box.textContent="";
+  if(!s.length){box.hidden=true;return}
+  S.pinIdx=S.pinIdx||{};
+  var i=S.pinIdx[k];if(i==null||i<0||i>=s.length)i=s.length-1;S.pinIdx[k]=i;
+  var p=s[i];box.hidden=false;
+  box.appendChild(h("div",{class:"mo-pin-b",role:"button",tabindex:"0",onclick:function(){pinGo(k)},
+    onkeydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pinGo(k)}}},
+    h("span",{class:"mo-pin-l"}),
+    h("span",{class:"mo-pin-t"},h("b",{text:T("pinnedMsg")+(s.length>1?" · "+nf(i+1)+"/"+nf(s.length):"")}),h("span",{text:p.tx||"…"}))));
+  box.appendChild(h("button",{class:"ib",type:"button","aria-label":MRG.t("unpin"),title:MRG.t("unpin"),onclick:function(){unpinId(k,p.id)}},icon("close")));
+}
+function pinGo(k){
+  var s=sortedPins(k);if(!s.length)return;
+  S.pinIdx=S.pinIdx||{};
+  var i=S.pinIdx[k];if(i==null||i<0||i>=s.length)i=s.length-1;
+  var p=s[i];S.pinIdx[k]=(i-1+s.length)%s.length;
+  updatePinBar();jumpTo(p.id);
+}
+function jumpTo(id){
+  var k=S.open,tries=0,sel='[data-id="'+String(id).replace(/["\\]/g,"")+'"]';
+  function find(){return E.msgs?E.msgs.querySelector(sel):null}
+  function flash(el){
+    el.scrollIntoView({block:"center",behavior:"smooth"});
+    el.classList.add("mo-flash");setTimeout(function(){el.classList.remove("mo-flash")},1800);
+  }
+  (function step(){
+    if(!S||S.open!==k)return;
+    var el=find();if(el){flash(el);return}
+    if(S.loadingOlder){setTimeout(step,150);return}
+    if(!S.more[k]||++tries>15){toast(T("pinGone"));return}
+    var a=S.msgs[k]||[],first=a.find(function(m){return m.ord<1e15});
+    if(!first){toast(T("pinGone"));return}
+    loadHistory(k,first.ord,true);setTimeout(step,150);
+  })();
+}
+
+/* --- پیام‌های ذخیره‌شده --- */
+function svList(){if(!S.svl){var v=lsGet("saved",[]);S.svl=Array.isArray(v)?v:[]}return S.svl}
+function svSave(){return lsSet("saved",S.svl)}
+function saveMsg(m){
+  var k=S.open,a=svList();
+  if(a.some(function(x){return x.mid===m.id&&x.chat===k})){toast(T("alreadySaved"));return}
+  if(a.length>=SAVED_MAX){toast(T("savedFull"));return}
+  var rec={id:uuid(),mid:m.id,chat:k,cn:srcName(k),from:m.from,fn:dn(U[m.from])||"",body:m.body||"",ts:m.ts,at:Date.now()};
+  if(m.file)rec.file={id:m.file.id,name:m.file.name,type:m.file.type,size:m.file.size,room:m.file.room};
+  if(m.thumb&&DATA_RE.test(m.thumb))rec.thumb=m.thumb;
+  a.push(rec);
+  if(svSave())toast(T("savedOk"));else a.pop();
+  renderSide();
+}
+function savedPreview(r){return(r.file?(isImg(r.file)?"🖼 ":"📎 "):"")+(r.body||(r.file&&r.file.name)||"")}
+function savedItem(){
+  var a=svList(),last=a.length?a[a.length-1]:null;
+  var av=h("div",{class:"av mo-sav",style:"width:48px;height:48px"},icon("bookmark"));
+  return h("li",{class:"item"+(S.saved?" on":""),"data-k":"saved",role:"button",tabindex:"0",onclick:openSaved,
+    onkeydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openSaved()}}},
+    av,h("div",{class:"mt"},
+      h("div",{class:"row"},h("span",{class:"name",text:T("savedTitle")}),last?h("span",{class:"time",text:shortTime(last.at)}):null),
+      h("div",{class:"row"},h("span",{class:"sub",text:last?savedPreview(last):T("savedEmpty")}))));
+}
+function openSaved(){
+  if(R)stopRec(false);
+  S.open=null;S.reply=S.edit=S.pf=null;S.saved=true;
+  renderMain();renderSide();
+  if(S.started)schedule();
+}
+function closeSaved(){S.saved=false;renderMain();renderSide();if(S.started)schedule()}
+function svAuto(){if(!E.svTa)return;E.svTa.style.height="auto";E.svTa.style.height=Math.min(E.svTa.scrollHeight,140)+"px"}
+function renderSaved(){
+  var back=h("button",{class:"ib back mo-back",type:"button","aria-label":MRG.t("back")||"Back",onclick:closeSaved},icon("back"));
+  var av=h("div",{class:"av mo-sav",style:"width:42px;height:42px"},icon("bookmark"));
+  E.svSub=h("div",{class:"sub"});
+  var head=h("div",{class:"head"},back,av,h("div",{class:"head-info"},h("div",{class:"name",text:T("savedTitle")}),E.svSub));
+  E.svBox=h("div",{class:"msgs"});
+  E.svTa=h("textarea",{rows:"1",maxlength:"4000",placeholder:T("savedPh"),"aria-label":T("savedPh"),oninput:svAuto,
+    onkeydown:function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();svNote()}}});
+  var sb=h("button",{class:"ib send mo-send",type:"button","aria-label":MRG.t("send"),title:MRG.t("send"),onclick:svNote},icon("send"));
+  E.main.appendChild(h("section",{class:"cv"},head,E.svBox,h("div",{class:"comp"},E.svTa,sb)));
+  paintSaved(true);
+  if(!matchMedia("(pointer:coarse)").matches)E.svTa.focus();
+}
+function paintSaved(bottom){
+  var box=E.svBox;if(!box)return;
+  var a=svList(),pt=box.scrollTop,near=bottom||(box.scrollHeight-box.scrollTop-box.clientHeight<90);
+  box.textContent="";
+  if(E.svSub)E.svSub.textContent=a.length?T("savedCount",a.length):"";
+  if(!a.length){box.appendChild(h("div",{class:"empty"},h("h2",{text:T("savedNoneTitle")}),T("savedNoneText")));return}
+  var last="";
+  a.slice().sort(function(x,y){return x.at-y.at}).forEach(function(r){
+    var d=new Date(r.at).toDateString();
+    if(d!==last){last=d;box.appendChild(h("div",{class:"day",text:dayLabel(r.at)}))}
+    box.appendChild(svEl(r));
+  });
+  box.scrollTop=near?box.scrollHeight:pt;
+}
+function svEl(r){
+  var b=h("div",{class:"b me","data-id":r.id,onclick:function(e){
+    if(e.target.closest(".mo-img,.mo-file,.mo-a,.mo-src"))return;
+    svMenu(e,r);
+  }});
+  if(r.chat&&(r.fn||r.cn)){
+    var src=[r.fn,isRoom(r.chat)?r.cn:""].filter(Boolean).join(" · ");
+    b.appendChild(h("div",{class:"q mo-src",text:"↪ "+src,onclick:function(e){e.stopPropagation();if(canOpen(r.chat))svGo(r)}}));
+  }
+  if(r.file){
+    if(isImg(r.file)&&r.thumb&&DATA_RE.test(r.thumb))b.appendChild(h("img",{class:"mo-img",src:r.thumb,alt:r.file.name,onclick:function(){openImage(r)}}));
+    else b.appendChild(h("div",{class:"mo-file",role:"button",tabindex:"0",onclick:function(){download(r.file)},
+      onkeydown:function(e){if(e.key==="Enter")download(r.file)}},
+      h("span",{class:"mo-fi",text:"📄"}),
+      h("div",{class:"mo-fm"},h("div",{class:"mo-fn",text:r.file.name}),h("div",{class:"mo-fs",text:fsize(r.file.size)}))));
+  }
+  if(r.body)b.appendChild(h("div",{class:"mo-t"},linkify(r.body)));
+  b.appendChild(h("div",{class:"meta",text:MRG.fmt("time",r.at)}));
+  return b;
+}
+function svMenu(e,r){
+  var items=[];
+  if(r.body)items.push({label:MRG.t("copy"),fn:function(){
+    (navigator.clipboard?navigator.clipboard.writeText(r.body):Promise.reject()).catch(function(){toast(MRG.t("copyFail"))})}});
+  if(r.chat&&r.mid&&canOpen(r.chat))items.push({label:T("goToMsg"),fn:function(){svGo(r)}});
+  items.push({label:T("savedDel"),cls:"del",fn:function(){svDel(r)}});
+  e.stopPropagation();showMenu(e.clientX,e.clientY,items);
+}
+function svGo(r){
+  S.saved=false;openChat(r.chat);
+  if(r.mid)setTimeout(function(){jumpTo(r.mid)},250);
+}
+function svDel(r){
+  S.svl=svList().filter(function(x){return x.id!==r.id});
+  svSave();paintSaved();renderSide();
+}
+function svNote(){
+  var t=E.svTa?E.svTa.value.trim():"";if(!t)return;
+  var a=svList();
+  if(a.length>=SAVED_MAX){toast(T("savedFull"));return}
+  var now=Date.now();
+  a.push({id:uuid(),mid:"",chat:"",cn:"",from:S.me.uid,fn:"",body:t,ts:now,at:now,note:true});
+  if(!svSave()){a.pop();return}
+  E.svTa.value="";svAuto();paintSaved(true);renderSide();
 }
 
 /* ---------- شروع / پایان ---------- */
