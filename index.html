@@ -1286,6 +1286,7 @@ function dayLabel(ts){var n=Date.now();if(sameDay(ts,n))return MRG.t("today");if
 function shortTime(ts){return sameDay(ts,Date.now())?MRG.fmt("time",ts):MRG.fmt("day",ts)}
 function seenText(u){
   if(!u||!u.seen)return"";
+  if(privHides(u.uid,"seen"))return VT("آخرین بازدید اخیراً","Last seen recently","آخر ظهور مؤخراً");
   if(Date.now()-u.seen<50000)return MRG.t("online");
   if(sameDay(u.seen,Date.now()))return T("seenToday",MRG.fmt("time",u.seen));
   if(sameDay(u.seen,Date.now()-864e5))return T("seenYest",MRG.fmt("time",u.seen));
@@ -1336,7 +1337,7 @@ function errText(r){
 function mergeUser(j){
   if(!j||!j.uid)return;
   U[j.uid]=Object.assign(U[j.uid]||{},j);
-  needAv(j.uid,j.av);
+  needAv(j.uid,j.av);privNeed(j.uid);
 }
 function needAv(uid,ver){
   if(!ver){if(S&&uid!==S.me.uid)AV[uid]={v:0,a:""};return}
@@ -1361,7 +1362,7 @@ function saveAv(){
 function loadAv(){try{var o=JSON.parse(localStorage.getItem("mrgo-av")||"{}");Object.keys(o).forEach(function(k){if(o[k]&&DATA_RE.test(o[k].a||""))AV[k]=o[k]})}catch(e){}}
 function paintAv(e){
   var uid=e.dataset.uid,c=AV[uid],u=U[uid];
-  if(c&&c.a&&DATA_RE.test(c.a)){
+  if(c&&c.a&&DATA_RE.test(c.a)&&!privHides(uid,"profile")){
     e.style.backgroundImage='url("'+c.a+'")';e.style.backgroundSize="cover";e.style.backgroundPosition="center";
     e.style.backgroundColor="";e.textContent="";
   }else{
@@ -1860,14 +1861,14 @@ function showProfile(uid){
   function paint(){
     u=U[uid]||u;o.textContent="";
     var av=avatar(uid,112);
-    av.addEventListener("click",function(){var c=AV[uid];if(c&&c.a)lightbox(c.a)});
+    av.addEventListener("click",function(){var c=AV[uid];if(c&&c.a&&!privHides(uid,"profile"))lightbox(c.a)});
     var cover=h("div",{class:"mo-cover"},
       h("button",{class:"ib mo-x",type:"button","aria-label":MRG.t("close"),onclick:closeOv},icon("close")),
       av,h("h3",{text:dn(u)}),h("p",{text:mine?MRG.t("online"):seenText(u)}));
     var rows=h("div",{class:"mo-rows"},
       h("div",{class:"mo-r"},h("i",{text:"@"}),h("div",null,h("b",{dir:"ltr",text:u.username||"",style:"text-align:start"}),h("span",{text:MRG.t("username")}))),
-      h("div",{class:"mo-r"},h("i",{text:"ℹ"}),h("div",null,h("b",{text:u.bio||T("noBio")}),h("span",{text:T("bio")}))),
-      u.joined?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
+      (privHides(uid,"profile")?null:h("div",{class:"mo-r"},h("i",{text:"ℹ"}),h("div",null,h("b",{text:u.bio||T("noBio")}),h("span",{text:T("bio")})))),
+      (u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
     var acts=h("div",{class:"mo-acts"});
     if(mine)acts.appendChild(h("button",{class:"btn",type:"button",onclick:editProfile},T("editProfile")));
     else acts.appendChild(h("button",{class:"btn",type:"button",onclick:function(){closeOv();openChat(uid)}},T("sendMsg")));
@@ -1875,6 +1876,7 @@ function showProfile(uid){
   }
   paint();
   var st=S;
+  if(!mine)privFetch([uid],true).then(function(){if(S===st&&ovEl===o)paint()});
   call("mrg_get_user",{p_uid:uid}).then(function(r){
     if(S!==st||ovEl!==o)return;
     if(r.ok&&r.user){mergeUser(r.user);if(mine)S.me=Object.assign(S.me,r.user);paint()}
@@ -3168,7 +3170,11 @@ function openCreate(kind){
     if(pick.state.changed&&pick.state.data)args.p_avatar=pick.state.data;
     args.p_members=up.get();
     go.disabled=true;var st=S;
-    gcall("mrg_g_create",args).then(function(r){
+    privFetch(args.p_members,true).then(function(){
+      var bl=args.p_members.filter(function(x){return privHides(x,"join")});
+      if(bl.length){args.p_members=args.p_members.filter(function(x){return bl.indexOf(x)<0});toast(privJoinMsg(bl.length))}
+      return gcall("mrg_g_create",args);
+    }).then(function(r){
       if(S!==st)return;
       go.disabled=false;
       if(!r.ok){err.textContent=gErr(r);return}
@@ -3404,15 +3410,16 @@ function addMembersDialog(id,existing){
   var go=btn(T("gMembersAdd"),function(){
     var ids=up.get();if(!ids.length)return;
     go.disabled=true;err.textContent="";var st=S,okN=0,last="";
-    (function next(i){
+    privFetch(ids,true).then(function(){(function next(i){
       if(S!==st)return;
       if(i>=ids.length){
         go.disabled=false;
         if(!okN){err.textContent=last;return}
         toast(T("gAdded"));var rm=roomById(id);if(rm)rm.count+=okN;showRoomInfo(id);rPoll();return;
       }
+      if(privHides(ids[i],"join")){last=privJoinMsg();next(i+1);return}
       gcall("mrg_g_add",{p_room:id,p_uid:ids[i]}).then(function(r){if(r.ok)okN++;else last=gErr(r);next(i+1)});
-    })(0);
+    })(0)});
   });
   card.appendChild(h("h3",{text:T("gMembersAdd"),style:"font-size:17px;margin-bottom:10px;text-align:center"}));
   card.appendChild(up.el);card.appendChild(err);
@@ -3904,12 +3911,40 @@ function vcMedia(video,grp){
   if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject({k:"unsupported"});
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?vcVideoC("user",grp):false});
 }
-function vcMediaErr(e,video){
-  toast(e&&e.k==="unsupported"
-    ?(video?VT("مرورگر شما از تماس تصویری پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support video calls, or the page isn't served over HTTPS.")
-      :VT("مرورگر شما از تماس صوتی پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support voice calls, or the page isn't served over HTTPS."))
-    :(video?VT("دسترسی به دوربین یا میکروفون ممکن نشد. اجازه‌ی دوربین و میکروفون را بررسی کنید.","Couldn't access the camera or microphone. Check the camera and microphone permissions.","تعذر الوصول إلى الكاميرا أو الميكروفون. تحقق من الأذونات.")
-      :VT("دسترسی به میکروفون ممکن نشد. اجازه‌ی میکروفون را بررسی کنید.","Couldn't access the microphone. Check the microphone permission.")));
+function vcMediaErr(e,video,retry){
+  if(e&&e.k==="unsupported"){
+    toast(video?VT("مرورگر شما از تماس تصویری پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support video calls, or the page isn't served over HTTPS.")
+      :VT("مرورگر شما از تماس صوتی پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support voice calls, or the page isn't served over HTTPS."));
+    return;
+  }
+  var n=(e&&e.name)||"",msg;
+  if(n==="NotAllowedError"||n==="SecurityError")
+    msg=VT("اجازه‌ی دسترسی داده نشده است. روی آیکن قفل (یا تنظیمات) کنار آدرس سایت بزنید، «دوربین» و «میکروفون» را روی «مجاز» بگذارید و دوباره تلاش کنید. اگر گزینه‌ای نبود، در تنظیمات گوشی به مرورگر اجازه‌ی دوربین و میکروفون بدهید.",
+      "Access is blocked. Tap the lock (or settings) icon next to the address, set Camera and Microphone to Allow, then try again. If there's no option, allow them for your browser in the phone settings.");
+  else if(n==="NotFoundError")
+    msg=video?VT("دوربین یا میکروفونی روی این دستگاه پیدا نشد.","No camera or microphone was found on this device.")
+      :VT("میکروفونی روی این دستگاه پیدا نشد.","No microphone was found on this device.");
+  else if(n==="NotReadableError")
+    msg=VT("دوربین یا میکروفون در اختیار برنامه‌ی دیگری است. آن را ببندید و دوباره تلاش کنید.","The camera or microphone is being used by another app. Close it and try again.");
+  else
+    msg=VT("دسترسی به دوربین یا میکروفون ممکن نشد.","Couldn't access the camera or microphone.")+(n?" ("+n+")":"");
+  vcPermBox(msg,retry);
+}
+function vcPermBox(msg,retry){
+  var old=document.getElementById("vc-perm");if(old)old.remove();
+  var box=document.createElement("div");box.id="vc-perm";box.setAttribute("role","alertdialog");box.setAttribute("aria-label",msg);
+  box.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6)";
+  var card=document.createElement("div");card.dir="auto";
+  card.style.cssText="max-width:340px;background:#1f2937;color:#fff;border-radius:16px;padding:20px;line-height:1.9;text-align:center";
+  var p=document.createElement("p");p.textContent=msg;p.style.margin="0 0 16px";card.appendChild(p);
+  function btn(label,bg,fn){
+    var x=document.createElement("button");x.type="button";x.textContent=label;
+    x.style.cssText="margin:4px;padding:8px 18px;border:0;border-radius:10px;cursor:pointer;font:inherit;color:#fff;background:"+bg;
+    x.onclick=function(){box.remove();if(fn)fn()};card.appendChild(x);
+  }
+  if(retry)btn(VT("تلاش دوباره","Try again"),"#2563eb",retry);
+  btn(VT("بستن","Close"),"#4b5563",null);
+  box.appendChild(card);document.body.appendChild(box);
 }
 function vcStopStream(s){try{s.getTracks().forEach(function(t){t.stop()})}catch(e){}}
 
@@ -3955,7 +3990,7 @@ function vcStart(args,video){
       if(video&&(r.call.kind==="private"||!r.members||r.members.length<2))call("mrg_call_video_set",{p_call:String(r.call.id),p_video:true});
       vcEnter(r,stream,video);
     });
-  },function(e){vcPending=false;vcMediaErr(e,video)});
+  },function(e){vcPending=false;vcMediaErr(e,video,function(){if(S===st)vcStart(args,video)})});
 }
 function vcEnter(r,stream,video){
   vcRing(false);
@@ -4009,7 +4044,7 @@ function vcAccept(){
       if(!r.ok){vcStopStream(stream);toast(vcErr(r));vcDismissIncoming();return}
       vcEnter(r,stream,video);
     });
-  },function(e){vcMediaErr(e,video);vcDecline()});
+  },function(e){vcMediaErr(e,video,function(){if(S===st&&VI&&VI.id===inc.id)vcAccept()})});
 }
 function vcDecline(){
   if(!VI)return;
@@ -4625,7 +4660,7 @@ function start(user,prof){
     if(r.ok&&r.me){
       S.me=r.me;U[r.me.uid]=r.me;
       if(r.me.avatar)AV[r.me.uid]={v:r.me.av,a:r.me.avatar};
-      paintAll();renderSide();boot();vcSchedule(true);
+      paintAll();renderSide();boot();vcSchedule(true);privReset();
     }else if(r.error&&r.error.code==="nosetup"){S.setupErr=true;renderMain()}
     else{toast(errText(r));S.timer=setTimeout(function(){if(S===st)start(user,prof)},5000)}
   });
@@ -4765,7 +4800,9 @@ function paintSettings(){
   E.setBody.textContent="";
   E.setBody.appendChild(card);
   E.setBody.appendChild(sgroup(VT("حساب کاربری","Account","الحساب"),[
-    srow("stUser","#4facfe","#2f7fd1",T("myProfile"),"",function(){showProfile(S.me.uid)}),
+    srow("stUser","#4facfe","#2f7fd1",T("myProfile"),"",function(){showProfile(S.me.uid)})]));
+  E.setBody.appendChild(sgroup(VT("حریم خصوصی و امنیت","Privacy & security","الخصوصية والأمان"),[
+    srow("stLock","#f59e0b","#d97706",VT("حریم خصوصی","Privacy","الخصوصية"),"",function(){openSetPage("privacy")}),
     srow("stShield","#34d399","#059669",VT("امنیت حساب","Account security","أمان الحساب"),"",openSecurity)]));
   E.setBody.appendChild(sgroup(VT("پیام‌ها و محتوا","Messages & content","الرسائل والمحتوى"),[
     srow("stBook","#fbbf24","#f59e0b",T("savedTitle"),"",function(){setTab("chats");openSaved()}),
@@ -4801,6 +4838,10 @@ function renderSetPage(){
         on?h("span",{class:"mrg-ok"},icon("stCheck")):null);
     });
     body=h("div",{class:"mrg-sp-in"},h("div",{class:"mrg-grp"},rows));
+  }else if(p==="privacy"){
+    title=VT("حریم خصوصی و امنیت","Privacy & security","الخصوصية والأمان");
+    if(!MYPok)privLoadMine();
+    body=privacyBody();
   }else{
     title=VT("ظاهر و تم","Appearance","المظهر");
     var grid=h("div",{class:"mrg-thg",role:"radiogroup"}),cur=curThemeId(),all=window.mrgThemes||{};
@@ -4827,6 +4868,147 @@ function renderSetPage(){
       h("div",{class:"mrg-hint",text:VT("تم‌های زمستانی افکت برف‌ریزان دارند ❄","Winter themes have a falling-snow effect ❄","السمات الشتوية فيها تأثير تساقط الثلج ❄")}));
   }
   E.main.appendChild(setPageFrame(title,body));
+}
+
+/* ===== حریم خصوصی و حذف حساب ===== */
+Object.assign(IC,{
+stLock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+stEye:'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+stAddU:'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>'
+});
+var PRIV={},privQ={},privT=null,MYP={seen:"all",profile:"all",join:"all"},MYPok=false,MYPbusy=false;
+function privReset(){PRIV={};privQ={};MYP={seen:"all",profile:"all",join:"all"};MYPok=false;MYPbusy=false;privLoadMine()}
+function privHides(uid,k){
+  if(!S||!uid||uid===S.me.uid)return false;
+  var p=PRIV[uid];return !!p&&p[k]==="none";
+}
+function privNeed(uid){
+  if(!S||!uid||uid===S.me.uid||privQ[uid])return;
+  var p=PRIV[uid];if(p&&Date.now()-p.t<90000)return;
+  privQ[uid]=1;clearTimeout(privT);privT=setTimeout(privFlush,150);
+}
+function privFlush(){
+  var ids=Object.keys(privQ);privQ={};if(!ids.length||!S)return;
+  privFetch(ids,false).then(function(ch){if(ch&&S){paintAll();updateHead();renderSide()}});
+}
+/* force=true: همیشه از سرور بگیر؛ مقدار برگشتی true یعنی تغییری ثبت شد */
+function privFetch(ids,force){
+  var st=S,now=Date.now();
+  ids=(ids||[]).filter(function(x,i,a){
+    if(!x||isRoom(x)||x===S.me.uid||a.indexOf(x)!==i)return false;
+    var p=PRIV[x];return force||!p||now-p.t>=90000;
+  });
+  if(!ids.length)return Promise.resolve(false);
+  var chunks=[];for(var i=0;i<ids.length;i+=100)chunks.push(ids.slice(i,i+100));
+  return Promise.all(chunks.map(function(c){
+    return call("mrg_privacy_of",{p_uids:c}).then(function(r){
+      if(S!==st)return false;
+      var ok=r&&r.ok&&r.map,miss=r&&r.error&&r.error.code==="nosetup",ch=false;
+      if(!ok&&!miss)return false;
+      c.forEach(function(u){
+        var n=(ok&&r.map[u])||{},o=PRIV[u]||{};
+        var v={seen:n.seen==="none"?"none":"all",profile:n.profile==="none"?"none":"all",join:n.join==="none"?"none":"all",t:Date.now()};
+        if(o.seen!==v.seen||o.profile!==v.profile||o.join!==v.join)ch=true;
+        PRIV[u]=v;
+      });
+      return ch;
+    });
+  })).then(function(a){return a.some(Boolean)});
+}
+function privJoinMsg(n){
+  return VT(n>1?"چند نفر اجازه‌ی افزودن به گروه و کانال را نداده‌اند و اضافه نشدند.":"این کاربر اجازه‌ی افزودن به گروه و کانال را نداده است.",
+    n>1?"Some people don't allow being added to groups or channels, so they were skipped.":"This user doesn't allow being added to groups or channels.",
+    n>1?"بعض المستخدمين لا يسمحون بإضافتهم إلى المجموعات والقنوات فتم تخطيهم.":"هذا المستخدم لا يسمح بإضافته إلى المجموعات والقنوات.");
+}
+function privErr(r){
+  if(r&&r.error&&r.error.code==="nosetup")return VT("حریم خصوصی روی سرور فعال نشده است (فایل mrg-privacy.sql اجرا نشده).","Privacy isn't enabled on the server (mrg-privacy.sql not run).","الخصوصية غير مفعلة على الخادم (لم يتم تشغيل mrg-privacy.sql).");
+  return errText(r);
+}
+function privLoadMine(){
+  if(!S||MYPbusy)return;
+  MYPbusy=true;var st=S;
+  call("mrg_privacy_get",{}).then(function(r){
+    if(S!==st)return;
+    MYPbusy=false;MYPok=true;
+    if(r.ok&&r.priv){MYP={seen:r.priv.seen==="none"?"none":"all",profile:r.priv.profile==="none"?"none":"all",join:r.priv.join==="none"?"none":"all"}}
+    else if(S.setPage==="privacy")toast(privErr(r));
+    if(S.setPage==="privacy"&&!S.open)renderMain();
+  });
+}
+function paintSeg(seg,key){
+  [].forEach.call(seg.children,function(b){var on=b.dataset.v===MYP[key];b.classList.toggle("on",on);b.setAttribute("aria-checked",on?"true":"false")});
+}
+function setPriv(key,v,seg){
+  if(MYP[key]===v)return;
+  var old=MYP[key],st=S;MYP[key]=v;paintSeg(seg,key);
+  call("mrg_privacy_set",{p_seen:MYP.seen,p_profile:MYP.profile,p_join:MYP.join}).then(function(r){
+    if(S!==st)return;
+    if(!r.ok){MYP[key]=old;paintSeg(seg,key);toast(privErr(r));return}
+    toast(VT("ذخیره شد.","Saved.","تم الحفظ."));
+  });
+}
+function segRow(icn,c1,c2,title,desc,key){
+  var seg=h("div",{class:"mrg-seg",role:"radiogroup","aria-label":title});
+  [["all",VT("همه","Everyone","الجميع")],["none",VT("هیچکس","Nobody","لا أحد")]].forEach(function(o){
+    var on=MYP[key]===o[0];
+    seg.appendChild(h("button",{class:"mrg-sg"+(on?" on":""),type:"button",role:"radio","aria-checked":on?"true":"false","data-v":o[0],
+      onclick:function(){setPriv(key,o[0],seg)}},o[1]));
+  });
+  return h("div",{class:"mrg-pv"},
+    h("div",{class:"mrg-pv-h"},h("span",{class:"mrg-ic",style:"--c1:"+c1+";--c2:"+c2},icon(icn)),h("span",{class:"mrg-lb",text:title})),
+    h("div",{class:"mrg-pv-d",text:desc}),seg);
+}
+function privacyBody(){
+  return h("div",{class:"mrg-sp-in"},
+    h("div",{class:"mrg-gt",text:VT("چه کسی می‌تواند…","Who can…","من يمكنه…")}),
+    h("div",{class:"mrg-grp"},[
+      segRow("stEye","#60a5fa","#2563eb",VT("آخرین بازدید و آنلاین بودن","Last seen & online","آخر ظهور والاتصال"),
+        VT("اگر «هیچکس» باشد، دیگران به‌جای زمان دقیق فقط «آخرین بازدید اخیراً» را می‌بینند.","If set to Nobody, others only see “last seen recently” instead of the exact time.","عند اختيار «لا أحد» يرى الآخرون «آخر ظهور مؤخراً» بدل الوقت الدقيق."),"seen"),
+      segRow("stUser","#34d399","#059669",VT("نمایش پروفایل","Profile","عرض الملف الشخصي"),
+        VT("عکس پروفایل، بیو و تاریخ عضویت. نام و نام‌کاربری برای پیدا شدن همچنان دیده می‌شود.","Profile photo, bio and join date. Your name and username stay visible so people can find you.","الصورة والنبذة وتاريخ الانضمام. يبقى الاسم واسم المستخدم ظاهرين ليتمكن الناس من إيجادك."),"profile"),
+      segRow("stAddU","#a78bfa","#7c3aed",VT("افزودن به گروه و کانال","Adding me to groups & channels","إضافتي إلى المجموعات والقنوات"),
+        VT("اگر «هیچکس» باشد، کسی نمی‌تواند شما را مستقیم به گروه یا کانال اضافه کند؛ با لینک دعوت خودتان می‌توانید بپیوندید.","If set to Nobody, no one can add you directly; you can still join with an invite link.","عند اختيار «لا أحد» لا يمكن لأحد إضافتك مباشرة؛ ويمكنك الانضمام برابط دعوة."),"join")
+    ]),
+    h("div",{class:"mrg-gt",style:"margin-top:22px",text:VT("حذف حساب","Delete account","حذف الحساب")}),
+    h("div",{class:"mrg-grp"},srow("trash","#f87171","#dc2626",VT("حذف حساب کاربری","Delete my account","حذف حسابي"),"",deleteAccountDlg,"del")),
+    h("div",{class:"mrg-hint",text:VT("با حذف حساب، پروفایل، پیام‌ها و داده‌های شما برای همیشه پاک می‌شود و قابل بازگشت نیست. گروه‌ها و کانال‌هایی که مالک آن‌ها هستید هم حذف می‌شوند.","Deleting your account permanently erases your profile, messages and data. Groups and channels you own are deleted too. This can't be undone.","حذف الحساب يمسح ملفك ورسائلك وبياناتك نهائياً، وتُحذف المجموعات والقنوات التي تملكها أيضاً. لا يمكن التراجع.")}));
+}
+function delErr(r){
+  var c=r&&r.error&&r.error.code;
+  if(c==="bad_password")return VT("رمز عبور درست نیست.","Incorrect password.","كلمة المرور غير صحيحة.");
+  if(c==="too_many")return VT("تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کنید.","Too many attempts. Try again later.","محاولات كثيرة. حاول لاحقاً.");
+  if(c==="nosetup")return privErr(r);
+  return errText(r);
+}
+function deleteAccountDlg(){
+  closeOv();closeMenu();
+  var st=S,uid=S.me.uid;
+  var pw=h("input",{type:"password",autocomplete:"current-password",dir:"ltr",placeholder:VT("رمز عبور","Password","كلمة المرور")});
+  var err=h("div",{class:"field-error",role:"alert"});
+  var go=h("button",{class:"btn mrg-danger",type:"button"},VT("حذف دائمی حساب","Delete permanently","حذف نهائي"));
+  var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},
+    h("div",{class:"mo-card mo-form",role:"dialog","aria-modal":"true",style:"padding:20px"},
+      h("h3",{text:VT("حذف حساب کاربری","Delete account","حذف الحساب"),style:"margin:0 0 6px;font-size:18px;color:var(--danger,#d6453d)"}),
+      h("p",{text:VT("همه‌ی پیام‌ها، پروفایل و داده‌های حساب شما برای همیشه پاک می‌شود و دیگر قابل بازیابی نیست.","All your messages, profile and account data will be erased permanently and can't be recovered.","ستُمسح رسائلك وملفك وبيانات حسابك نهائياً ولا يمكن استرجاعها."),style:"margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.9"}),
+      h("label",{text:VT("برای تأیید، رمز عبور خود را وارد کنید","Enter your password to confirm","أدخل كلمة المرور للتأكيد")}),pw,err,
+      h("div",{class:"mo-acts",style:"padding:12px 0 0"},go,h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn")))));
+  document.body.appendChild(o);ovEl=o;pw.focus();
+  function run(){
+    err.textContent="";
+    if(!pw.value){err.textContent=VT("رمز عبور را وارد کنید.","Enter your password.","أدخل كلمة المرور.");pw.focus();return}
+    if(!window.confirm(VT("این کار قابل بازگشت نیست. حساب برای همیشه حذف شود؟","This can't be undone. Delete your account forever?","لا يمكن التراجع. هل تريد حذف الحساب نهائياً؟")))return;
+    go.disabled=true;
+    call("mrg_delete_account",{p_password:pw.value}).then(function(r){
+      if(S!==st)return;
+      go.disabled=false;
+      if(!r.ok){err.textContent=delErr(r);return}
+      try{MRG.saveProfile(uid,{firstName:"",lastName:"",avatar:""})}catch(e){}
+      closeOv();
+      if(window.mrgramAuth)window.mrgramAuth.logout();
+    });
+  }
+  go.addEventListener("click",run);
+  pw.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();run()}});
 }
 
 
@@ -4923,6 +5105,18 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 .ag-fg-ok{background:#2fbf7118;border:1px solid #2fbf7155;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 .ag-fg-c{text-align:center;letter-spacing:8px;font-size:20px;font-weight:700}
 .ag-toast{z-index:90!important}
+</style>
+
+<style id="mrg-privacy-css">
+.mrg-pv{padding:14px 16px;border-bottom:1px solid var(--line)}
+.mrg-pv:last-child{border-bottom:0}
+.mrg-pv-h{display:flex;align-items:center;gap:12px}
+.mrg-pv-h .mrg-lb{flex:1;font-weight:600}
+.mrg-pv-d{color:var(--muted);font-size:13px;line-height:1.8;margin:8px 0 10px}
+.mrg-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.mrg-sg{flex:1;padding:9px 10px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;transition:background .15s,color .15s}
+.mrg-sg.on{background:var(--brand);color:var(--on);font-weight:700}
+.mrg-danger{background:var(--danger,#d6453d)!important;color:#fff!important}
 </style>
 
 <style id="mrg-section-motion-css">
