@@ -37,7 +37,7 @@ strengthPrefix:"قدرت رمز: ",strength:["","ضعیف","متوسط","خوب"
 msgNet:"ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.",
 msgUnknown:"خطای غیرمنتظره‌ای رخ داد. دوباره تلاش کنید.",
 srvInvalid:"نام کاربری یا رمز عبور اشتباه است.",srvTaken:"این نام کاربری قبلاً گرفته شده است.",srvLocked:"به‌خاطر تلاش‌های ناموفق زیاد، ورود تا ۱۵ دقیقه‌ی دیگر قفل است.",pwMax:"رمز عبور نباید بیشتر از ۷۲ کاراکتر باشد.",
-forgotMsg:"بازیابی رمز عبور هنوز فعال نشده است.",logoutFail:"خروج انجام نشد. دوباره تلاش کنید.",
+forgotMsg:"بازیابی رمز عبور هنوز فعال نشده است.",fgTitle:"بازیابی رمز عبور",fgSub1:"نام کاربری خود را وارد کنید. کد بازیابی به ایمیلی که روی حساب ثبت کرده‌اید ارسال می‌شود.",fgSend:"ارسال کد",fgCode:"کد ۶ رقمی",fgNew:"رمز عبور جدید",fgNew2:"تکرار رمز عبور جدید",fgReset:"تغییر رمز عبور",fgResend:"ارسال دوباره‌ی کد",fgWait:"ارسال دوباره‌ی کد تا {n} ثانیه‌ی دیگر",fgSent:"کد ۶ رقمی به ایمیل {e} ارسال شد. کد را همراه با رمز عبور جدید وارد کنید.",fgDone:"رمز عبور تغییر کرد. حالا با رمز جدید وارد شوید.",fgUserReq:"نام کاربری را وارد کنید.",fgCodeReq:"کد ۶ رقمی را وارد کنید.",fgNoSetup:"بازیابی رمز روی سرور فعال نشده است (فایل SQL امنیت اجرا نشده).",noemail:"ایمیلی برای حسابت نداری؛ برای همین امکان بازیابی رمز وجود ندارد.",nouser:"کاربری با این نام کاربری پیدا نشد.",bad_code:"کد واردشده درست نیست.",code_expired:"کد منقضی شده است. دوباره کد بگیرید.",too_many:"تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کنید.",cooldown:"لطفاً یک دقیقه صبر کنید و دوباره تلاش کنید.",mail_fail:"ارسال ایمیل ممکن نشد. بعداً دوباره تلاش کنید.",logoutFail:"خروج انجام نشد. دوباره تلاش کنید.",
 sessionExpired:"نشست شما به پایان رسیده است. دوباره وارد شوید.",
 firstName:"نام",lastName:"نام خانوادگی",firstNamePh:"نام خود را وارد کنید",lastNamePh:"نام خانوادگی خود را وارد کنید",
 errFirst:"نام را وارد کنید.",errLast:"نام خانوادگی را وارد کنید.",errNameLen:"حداکثر ۲۵ کاراکتر مجاز است.",errNameLetters:"این بخش باید شامل حروف باشد.",
@@ -94,7 +94,7 @@ strengthPrefix:"Password strength: ",strength:["","Weak","Fair","Good","Strong"]
 msgNet:"Couldn't reach the server. Check your internet connection and try again.",
 msgUnknown:"An unexpected error occurred. Please try again.",
 srvInvalid:"Incorrect username or password.",srvTaken:"This username is already taken.",srvLocked:"Too many failed attempts. Login is locked for 15 minutes.",pwMax:"Password must be at most 72 characters.",
-forgotMsg:"Password recovery isn't available yet.",logoutFail:"Couldn't log out. Please try again.",
+forgotMsg:"Password recovery isn't available yet.",fgTitle:"Recover your password",fgSub1:"Enter your username. A recovery code will be sent to the email saved on your account.",fgSend:"Send code",fgCode:"6-digit code",fgNew:"New password",fgNew2:"Repeat new password",fgReset:"Change password",fgResend:"Resend code",fgWait:"Resend code in {n}s",fgSent:"A 6-digit code was sent to {e}. Enter it together with your new password.",fgDone:"Password changed. Log in with your new password.",fgUserReq:"Enter your username.",fgCodeReq:"Enter the 6-digit code.",fgNoSetup:"Password recovery isn't enabled on the server (security SQL not run).",noemail:"You don't have an email on your account, so the password can't be recovered.",nouser:"No account was found with that username.",bad_code:"That code is incorrect.",code_expired:"The code has expired. Request a new one.",too_many:"Too many attempts. Please try again later.",cooldown:"Please wait a minute and try again.",mail_fail:"Couldn't send the email. Please try again later.",logoutFail:"Couldn't log out. Please try again.",
 sessionExpired:"Your session has expired. Please log in again.",
 firstName:"First name",lastName:"Last name",firstNamePh:"Enter your first name",lastNamePh:"Enter your last name",
 errFirst:"Enter your first name.",errLast:"Enter your last name.",errNameLen:"Maximum 25 characters.",errNameLetters:"This field must contain letters.",
@@ -996,7 +996,98 @@ html[dir=ltr]{--mo-dx:-18px;--mo-sx:28px}
   ag.addEventListener("keydown",function(e){
     if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-forgot]")){e.preventDefault();forgot()}
   });
-  function forgot(){formMsg(forms.login,t("forgotMsg"))}
+  var fgEl=null;
+function forgot(){
+  if(fgEl)return;
+  var el=document.createElement("div");el.className="ag-fg";
+  el.innerHTML='<div class="ag-fg-card" role="dialog" aria-modal="true" aria-labelledby="fg-h">'+
+    '<h3 id="fg-h"></h3><p class="fg-sub"></p>'+
+    '<div class="ag-form-err" role="alert" data-fe></div>'+
+    '<div class="fg-s1"><div class="ag-f"><label for="fg-u"></label><div class="ag-w"><input class="ag-in" id="fg-u" dir="ltr" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20"></div></div>'+
+    '<button type="button" class="ag-submit" id="fg-send"><span class="ag-spin"></span><span class="fg-t1"></span></button></div>'+
+    '<div class="fg-s2" hidden>'+
+    '<div class="ag-f"><label for="fg-c"></label><div class="ag-w"><input class="ag-in ag-fg-c" id="fg-c" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div></div>'+
+    '<div class="ag-f"><label for="fg-p1"></label><div class="ag-w"><input class="ag-in" id="fg-p1" type="password" dir="ltr" autocomplete="new-password" maxlength="72"></div></div>'+
+    '<div class="ag-f"><label for="fg-p2"></label><div class="ag-w"><input class="ag-in" id="fg-p2" type="password" dir="ltr" autocomplete="new-password" maxlength="72"></div></div>'+
+    '<button type="button" class="ag-submit" id="fg-reset"><span class="ag-spin"></span><span class="fg-t2"></span></button>'+
+    '<div style="text-align:center;margin-top:10px"><a class="ag-link" role="button" tabindex="0" id="fg-resend"></a></div></div>'+
+    '<button type="button" class="ag-back" id="fg-close"></button></div>';
+  ag.appendChild(el);fgEl=el;
+  var $=function(s){return el.querySelector(s)};
+  $("#fg-h").textContent=t("fgTitle");
+  $(".fg-sub").textContent=t("fgSub1");
+  $('label[for="fg-u"]').textContent=t("username");
+  $(".fg-t1").textContent=t("fgSend");
+  $('label[for="fg-c"]').textContent=t("fgCode");
+  $('label[for="fg-p1"]').textContent=t("fgNew");
+  $('label[for="fg-p2"]').textContent=t("fgNew2");
+  $(".fg-t2").textContent=t("fgReset");
+  $("#fg-close").textContent=t("cancelBtn");
+  var uIn=$("#fg-u"),cIn=$("#fg-c"),p1=$("#fg-p1"),p2=$("#fg-p2"),fe=$("[data-fe]"),
+      b1=$("#fg-send"),b2=$("#fg-reset"),rs=$("#fg-resend"),tmr=null,user="";
+  var lu=document.getElementById("l-id");if(lu)uIn.value=lu.value.trim();
+  function close(){clearInterval(tmr);el.remove();fgEl=null;document.removeEventListener("keydown",onKey)}
+  function onKey(e){if(e.key==="Escape")close()}
+  document.addEventListener("keydown",onKey);
+  el.addEventListener("click",function(e){if(e.target===el)close()});
+  $("#fg-close").addEventListener("click",close);
+  function msg(m){fe.textContent=m||""}
+  function fail(r){
+    if(r.network)return t("msgNet");
+    var d=r.data;
+    if(!r.ok&&d&&d.code==="PGRST202")return t("fgNoSetup");
+    if(d&&d.error)return t(d.error.code||"msgUnknown");
+    return t("msgUnknown");
+  }
+  function timer(sec){
+    clearInterval(tmr);var left=sec;
+    function tick(){
+      if(!fgEl){clearInterval(tmr);return}
+      if(left>0){rs.textContent=t("fgWait").replace("{n}",left);rs.style.opacity=".5";rs.style.pointerEvents="none";left--}
+      else{clearInterval(tmr);rs.textContent=t("fgResend");rs.style.opacity="";rs.style.pointerEvents=""}
+    }
+    tick();tmr=setInterval(tick,1000);
+  }
+  function request(resend){
+    user=uIn.value.trim();msg("");
+    if(!user){msg(t("fgUserReq"));uIn.focus();return}
+    var btn=resend?null:b1;if(btn)busy(btn,true);
+    rpc("mrg_reset_request",{p_username:user}).then(function(r){
+      if(btn)busy(btn,false);
+      if(!fgEl)return;
+      var d=r.data;
+      if(r.ok&&d&&d.ok){
+        $(".fg-s1").hidden=true;$(".fg-s2").hidden=false;
+        $(".fg-sub").textContent=t("fgSent").replace("{e}",d.email||"");
+        timer(d.resend||60);cIn.value="";cIn.focus();
+      }else msg(fail(r));
+    });
+  }
+  b1.addEventListener("click",function(){request(false)});
+  uIn.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();request(false)}});
+  rs.addEventListener("click",function(){request(true)});
+  function reset(){
+    msg("");
+    var c=cIn.value.replace(/\D/g,"");
+    if(c.length!==6){msg(t("fgCodeReq"));cIn.focus();return}
+    busy(b2,true);
+    rpc("mrg_reset_confirm",{p_username:user,p_code:c,p_password:p1.value,p_confirm:p2.value}).then(function(r){
+      busy(b2,false);
+      if(!fgEl)return;
+      var d=r.data;
+      if(r.ok&&d&&d.ok){
+        close();
+        if(lu){lu.value=user}
+        var lp=document.getElementById("l-pw");if(lp){lp.value="";lp.focus()}
+        toast(t("fgDone"));
+      }else msg(fail(r));
+    });
+  }
+  b2.addEventListener("click",reset);
+  [cIn,p1,p2].forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();reset()}})});
+  uIn.focus();
+}
+
 
   /* ---------- مسیریابی با hash ---------- */
   function view(){return location.hash==="#signup"?"signup":"login"}
@@ -1304,15 +1395,9 @@ function paintMe(){
 function sect(t){return h("li",{class:"mo-sec",text:t})}
 function note(t){return h("li",{class:"mo-note",text:t})}
 function chatOf(uid){for(var i=0;i<S.chats.length;i++)if(S.chats[i].peer.uid===uid)return S.chats[i];return null}
-/* ویس را حتی اگر سرور مدت آن را برنگرداند، از روی نام فایل تشخیص می‌دهیم */
-function voiceMs(m){
-  if(m.voice!=null)return m.voice;
-  var x=m.file&&/^voice-\d+(?:-(\d+))?\.(webm|ogg|m4a)$/i.exec(m.file.name||"");
-  return x?Number(x[1]||0):null;
-}
 function preview(m){
   if(m.deleted)return T("deleted");
-  if(voiceMs(m)!=null)return(m.from===S.me.uid?MRG.t("you"):"")+"🎤 "+T("voiceMsg");
+  if(m.voice!=null)return(m.from===S.me.uid?MRG.t("you"):"")+"🎤 "+T("voiceMsg");
   var s=m.file?(isImg(m.file)?"🖼 ":"📎 ")+(m.body||m.file.name):(m.story?"↩ ":"")+m.body;
   return(m.from===S.me.uid?MRG.t("you"):"")+s;
 }
@@ -1491,7 +1576,7 @@ function msgEl(m){
       var who=m.reply.from===S.me.uid?MRG.t("you").replace(/:\s*$/,""):dn(U[m.reply.from]);
       b.appendChild(h("div",{class:"q",text:who+": "+(m.reply.del?T("deleted"):(m.reply.text||"…"))}));
     }
-    if(m.file&&voiceMs(m)!=null)b.appendChild(voiceEl(m));
+    if(m.file&&m.voice!=null)b.appendChild(voiceEl(m));
     else if(m.file){
       if(isImg(m.file)&&m.thumb&&DATA_RE.test(m.thumb))b.appendChild(h("img",{class:"mo-img",src:m.thumb,alt:m.file.name,onclick:function(){openImage(m)}}));
       else b.appendChild(h("div",{class:"mo-file",role:"button",tabindex:"0",onclick:function(){download(m.file)},
@@ -1583,14 +1668,14 @@ function openMsgMenu(e,m){
     if(m.body)items.push({label:MRG.t("copy"),fn:function(){
       (navigator.clipboard?navigator.clipboard.writeText(m.body):Promise.reject()).catch(function(){toast(MRG.t("copyFail"))})}});
     items.push({label:isPinned(S.open,m.id)?MRG.t("unpin"):MRG.t("pin"),fn:function(){togglePin(m)}});
-    if(voiceMs(m)==null)items.push({label:T("saveMsg"),fn:function(){saveMsg(m)}});
-    if(mine&&m.body!==undefined&&voiceMs(m)==null)items.push({label:MRG.t("edit"),fn:function(){startEdit(m)}});
+    if(m.voice==null)items.push({label:T("saveMsg"),fn:function(){saveMsg(m)}});
+    if(mine&&m.body!==undefined&&m.voice==null)items.push({label:MRG.t("edit"),fn:function(){startEdit(m)}});
     if(mine||(isRoom(m.to)&&roomMod(m.to)))items.push({label:MRG.t("del"),cls:"del",fn:function(){delMsg(m)}});
   }
   if(items.length){e.stopPropagation();showMenu(e.clientX,e.clientY,items);if(!m.state)reactPicker(m)}
 }
 function startReply(m){
-  S.edit=null;S.reply={id:m.id,from:m.from,text:m.deleted?"":(voiceMs(m)!=null?"🎤 "+T("voiceMsg"):(m.body||(m.file&&m.file.name)||""))};
+  S.edit=null;S.reply={id:m.id,from:m.from,text:m.deleted?"":(m.voice!=null?"🎤 "+T("voiceMsg"):(m.body||(m.file&&m.file.name)||""))};
   updateBar();E.ta.focus();
 }
 function startEdit(m){
@@ -1719,18 +1804,13 @@ function bumpChat(m,onlyIfLast){
 }
 
 /* ---------- فایل‌ها و تصاویر ---------- */
-function audioType(f,t){
-  if(/^audio\/(webm|ogg|mp4|aac|mpeg)/.test(t||""))return t;
-  var x=/^voice-.*\.(webm|ogg|m4a)$/i.exec(f.name||"");
-  return x?"audio/"+(x[1].toLowerCase()==="m4a"?"mp4":x[1].toLowerCase()):"";
-}
 function getFile(f){
   if(FILES[f.id])return Promise.resolve(FILES[f.id]);
   return call(f.room?"mrg_g_get_file":"mrg_get_file",f.room?{p_id:f.id,p_room:f.room,p_me:S.me.uid}:{p_id:f.id}).then(function(r){
     if(!r.ok||!r.data)throw new Error(errText(r));
     var bin=atob(r.data),n=bin.length,u8=new Uint8Array(n);
     for(var i=0;i<n;i++)u8[i]=bin.charCodeAt(i);
-    var url=URL.createObjectURL(new Blob([u8],{type:IMG_RE.test(r.type||"")?r.type:audioType(f,r.type)||"application/octet-stream"}));
+    var url=URL.createObjectURL(new Blob([u8],{type:IMG_RE.test(r.type||"")?r.type:"application/octet-stream"}));
     FILES[f.id]=url;return url;
   });
 }
@@ -1827,7 +1907,7 @@ function editProfile(){
 function openMenu(){
   var r=E.dots.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
   showMenu(rtl?r.left:r.right-170,r.bottom+4,[
-    {label:T("myProfile"),fn:function(){showProfile(S.me.uid)}},
+    {label:T("myProfile"),fn:function(){showProfile(S.me.uid)}},{label:VT("امنیت حساب","Account security"),fn:openSecurity},
     {label:T("savedTitle"),fn:openSaved},{label:T("addStory"),fn:openCompose},{label:T("gNewGroup"),fn:function(){openCreate("group")}},{label:T("gNewChannel"),fn:function(){openCreate("channel")}},{label:T("gJoin"),fn:openJoinPrompt},
     {label:MRG.t("themeToggle"),fn:function(){
       var n=document.documentElement.dataset.theme==="dark"?"light":"dark";
@@ -2386,12 +2466,12 @@ function fmtDur(ms){
 function syncVoice(id){
   var p=PL[id];if(!p||!p.els)return;
   var a=p.a,e=p.els,t=a?a.currentTime:0,playing=!!(a&&!a.paused);
-  e.fill.style.width=(t>0&&p.ms?Math.min(100,t*1000/p.ms*100):0)+"%";
+  e.fill.style.width=(t>0?Math.min(100,t*1000/p.ms*100):0)+"%";
   e.btn.textContent="";e.btn.appendChild(icon(playing?"pause":"play"));
-  e.tm.textContent=playing||t>0?fmtDur(t*1000):p.ms?fmtDur(p.ms):"🎤";
+  e.tm.textContent=fmtDur(playing||t>0?t*1000:p.ms);
 }
 function voiceEl(m){
-  var p=PL[m.id]||(PL[m.id]={a:null,ms:0,els:null});p.ms=voiceMs(m)||p.ms;
+  var p=PL[m.id]||(PL[m.id]={a:null,ms:m.voice,els:null});p.ms=m.voice;
   var btn=h("button",{class:"mo-vp",type:"button","aria-label":T("voiceMsg"),onclick:function(e){e.stopPropagation();toggleVoice(m)}});
   var fill=h("div",{class:"mo-vfill"}),tm=h("span",{class:"mo-vt"});
   p.els={btn:btn,fill:fill,tm:tm};syncVoice(m.id);
@@ -2403,16 +2483,11 @@ function toggleVoice(m){
   if(p.a){if(p.a.paused){pauseOthers(m.id);p.a.play()}else p.a.pause();return}
   getFile(m.file).then(function(url){
     var a=new Audio(url);p.a=a;
-    if(!p.ms)fetch(url).then(function(r){return r.arrayBuffer()}).then(function(buf){
-      var c=vcAudioCtx();if(c)c.decodeAudioData(buf,function(d){p.ms=d.duration*1000;syncVoice(m.id)},function(){});
-    }).catch(function(){});
     ["timeupdate","play","pause","ended"].forEach(function(ev){a.addEventListener(ev,function(){if(ev==="ended")a.currentTime=0;syncVoice(m.id)})});
     pauseOthers(m.id);
     var pr=a.play();if(pr&&pr.catch)pr.catch(function(){toast(MRG.t("msgUnknown"))});
   },function(e){toast(e.message)});
 }
-function micBadOrigin(){return location.protocol!=="https:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)}
-function micOriginMsg(){return document.documentElement.lang==="en"?"The microphone doesn't work when the app is opened as a file. Open it from its https:// address.":"میکروفون وقتی برنامه به‌صورت فایل باز شود کار نمی‌کند. آن را از آدرس https:// باز کنید."}
 function canRecord(){return!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
 function updateComp(){
   if(!E.micBtn||!E.sendBtn||!E.ta)return;
@@ -2431,7 +2506,6 @@ function showRecBar(){
 function hideRecBar(){if(E.rec){E.rec.remove();E.rec=null}if(E.comp)E.comp.hidden=false}
 function startRec(){
   if(R)return;
-  if(micBadOrigin()){toast(micOriginMsg());return}
   if(!canRecord()){toast(T("micUnsupported"));return}
   navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
     if(!S||!S.open||R){stream.getTracks().forEach(function(t){t.stop()});return}
@@ -2469,7 +2543,7 @@ function finishRec(r){
   fr.readAsDataURL(blob);
 }
 function sendVoice(peer,blob,ms,data,type){
-  var id=uuid(),ext=/ogg/.test(type)?"ogg":/mp4|aac/.test(type)?"m4a":"webm",name="voice-"+Date.now()+"-"+Math.round(ms)+"."+ext;
+  var id=uuid(),ext=/ogg/.test(type)?"ogg":/mp4|aac/.test(type)?"m4a":"webm",name="voice-"+Date.now()+"."+ext;
   var m={id:id,ord:1e15+(++loc),seq:0,from:S.me.uid,to:peer,body:"",ts:Date.now(),edited:false,deleted:false,read:false,thumb:null,voice:ms,
     file:{id:"local:"+id,name:name,type:type,size:blob.size},
     reply:S.reply?{id:S.reply.id,from:S.reply.from,text:S.reply.text,del:false}:null,state:"sending"};
@@ -2692,7 +2766,7 @@ function roomPreview(r){
     if(m.from===S.me.uid)who=MRG.t("you");
     else{var u=U[m.from];who=u?(u.first||(u.username?"@"+u.username:""))+": ":""}
   }
-  var body=m.deleted?T("deleted"):voiceMs(m)!=null?"🎤 "+T("voiceMsg"):m.file?((isImg(m.file)?"🖼 ":"📎 ")+(m.body||m.file.name)):m.body;
+  var body=m.deleted?T("deleted"):m.voice!=null?"🎤 "+T("voiceMsg"):m.file?((isImg(m.file)?"🖼 ":"📎 ")+(m.body||m.file.name)):m.body;
   return(m.deleted?"":who)+body;
 }
 function allItems(){
@@ -3374,7 +3448,7 @@ function lsGet(n,d){try{var v=JSON.parse(localStorage.getItem(lsKey(n)));return 
 function lsSet(n,v){try{localStorage.setItem(lsKey(n),JSON.stringify(v));return true}catch(e){toast(MRG.t("storageFail"));return false}}
 function msgText(m){
   if(m.deleted)return "";
-  if(voiceMs(m)!=null)return "🎤 "+T("voiceMsg");
+  if(m.voice!=null)return "🎤 "+T("voiceMsg");
   var ic=m.file?(isImg(m.file)?"🖼 ":"📎 "):"";
   return ic+(m.body||(m.file&&m.file.name)||"");
 }
@@ -3629,7 +3703,6 @@ function vcMedia(){
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
 }
 function vcMediaErr(e){
-  if(micBadOrigin()){toast(micOriginMsg());return}
   toast(e&&e.k==="unsupported"
     ?VT("مرورگر شما از تماس صوتی پشتیبانی نمی‌کند یا صفحه با HTTPS باز نشده است.","Your browser doesn't support voice calls, or the page isn't served over HTTPS.")
     :VT("دسترسی به میکروفون ممکن نشد. اجازه‌ی میکروفون را بررسی کنید.","Couldn't access the microphone. Check the microphone permission."));
@@ -4043,6 +4116,107 @@ document.addEventListener("visibilitychange",function(){if(S&&document.visibilit
 MRG.subscribe(function(){vcSigOld="";if(VC||VI)vcPaint();vcPaintBar()});
 
 
+/* ---------- امنیت حساب: ایمیل بازیابی ---------- */
+function secErr(r){
+  if(r.net)return MRG.t("msgNet");
+  var c=r.error&&r.error.code;
+  var m={
+    bad_email:VT("ایمیل واردشده معتبر نیست.","That email address isn't valid."),
+    same_email:VT("این ایمیل همین حالا روی حساب شما ثبت است.","This email is already on your account."),
+    email_taken:VT("این ایمیل روی حساب دیگری ثبت شده است.","This email is used by another account."),
+    cooldown:VT("لطفاً یک دقیقه صبر کنید و دوباره تلاش کنید.","Please wait a minute and try again."),
+    too_many:VT("تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کنید.","Too many attempts. Try again later."),
+    bad_code:VT("کد واردشده درست نیست.","That code is incorrect."),
+    code_expired:VT("کد منقضی شده است. دوباره کد بگیرید.","The code has expired. Request a new one."),
+    mail_fail:VT("ارسال ایمیل ممکن نشد. بعداً دوباره تلاش کنید.","Couldn't send the email. Try again later."),
+    nosetup:VT("بخش امنیتی روی سرور فعال نشده است (فایل SQL امنیت اجرا نشده).","Security isn't enabled on the server (SQL not run).")
+  };
+  return m[c]||errText(r);
+}
+function openSecurity(){
+  closeOv();closeMenu();
+  var st=S,tmr=null,sentTo="";
+  var status=h("div",{class:"sec-status",text:VT("در حال بارگذاری…","Loading…")});
+  var emailIn=h("input",{type:"text",inputmode:"email",autocomplete:"email",dir:"ltr",maxlength:"254",placeholder:"name@example.com",autocapitalize:"none",spellcheck:"false"});
+  var codeIn=h("input",{type:"text",inputmode:"numeric",autocomplete:"one-time-code",dir:"ltr",maxlength:"6",placeholder:"••••••",class:"sec-code"});
+  var err=h("div",{class:"field-error",role:"alert"});
+  var sendB=h("button",{class:"btn",type:"button"},VT("ارسال کد تأیید","Send verification code"));
+  var okB=h("button",{class:"btn",type:"button"},VT("تأیید ایمیل","Verify email"));
+  var resend=h("a",{class:"ag-link",role:"button",tabindex:"0",hidden:true});
+  var codeBox=h("div",{class:"sec-code-box",hidden:true},
+    h("label",{text:VT("کد ۶ رقمی ارسال‌شده به ایمیل","6-digit code sent to your email")}),codeIn,
+    h("div",{class:"mo-acts",style:"padding:10px 0 0"},okB),h("div",{style:"text-align:center;margin-top:8px"},resend));
+  var emailLbl=h("label",{text:VT("ایمیل","Email")});
+  var cancelB=h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("close"));
+  var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},
+    h("div",{class:"mo-card mo-form",role:"dialog","aria-modal":"true",style:"padding:20px"},
+      h("h3",{text:VT("امنیت حساب","Account security"),style:"margin:0 0 4px;font-size:18px"}),
+      h("p",{text:VT("با ثبت ایمیل، اگر رمز عبور را فراموش کنید می‌توانید با کدی که به ایمیلتان می‌آید آن را بازیابی کنید.","Add an email so you can recover your password with a code if you forget it."),style:"margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.7"}),
+      status,emailLbl,emailIn,h("div",{class:"mo-acts",style:"padding:10px 0 0"},sendB),codeBox,err,
+      h("div",{class:"mo-acts",style:"padding:12px 0 0"},cancelB)));
+  document.body.appendChild(o);ovEl=o;
+  var hasEmail=false;
+  function paintStatus(email,pending){
+    hasEmail=!!email;
+    status.textContent="";status.classList.toggle("ok",!!email);
+    if(email){
+      status.appendChild(h("span",{text:"✅ "+VT("ایمیل تأییدشده: ","Verified email: ")}));
+      status.appendChild(h("b",{dir:"ltr",text:email}));
+      emailLbl.textContent=VT("تغییر ایمیل","Change email");
+      sendB.textContent=VT("ارسال کد برای ایمیل جدید","Send code to the new email");
+    }else{
+      status.textContent=VT("هنوز ایمیلی روی حساب شما ثبت نشده است.","No email is on your account yet.");
+      emailLbl.textContent=VT("ایمیل","Email");
+      sendB.textContent=VT("ارسال کد تأیید","Send verification code");
+    }
+  }
+  call("mrg_email_status",{}).then(function(r){
+    if(S!==st||ovEl!==o)return;
+    if(!r.ok){status.textContent=secErr(r);return}
+    paintStatus(r.email,r.pending);
+  });
+  function startTimer(sec){
+    clearInterval(tmr);resend.hidden=false;resend.removeAttribute("data-on");
+    var left=sec;
+    function tick(){
+      if(left>0){resend.textContent=VT("ارسال دوباره‌ی کد تا "+left+" ثانیه‌ی دیگر","Resend code in "+left+"s");resend.style.opacity=".5";resend.style.pointerEvents="none";left--}
+      else{clearInterval(tmr);resend.textContent=VT("ارسال دوباره‌ی کد","Resend code");resend.style.opacity="";resend.style.pointerEvents=""}
+    }
+    tick();tmr=setInterval(function(){if(ovEl!==o){clearInterval(tmr);return}tick()},1000);
+  }
+  function send(){
+    var e=emailIn.value.trim();err.textContent="";
+    if(!e){err.textContent=VT("ایمیل را وارد کنید.","Enter your email.");emailIn.focus();return}
+    sendB.disabled=true;
+    call("mrg_email_send_code",{p_email:e}).then(function(r){
+      sendB.disabled=false;
+      if(S!==st||ovEl!==o)return;
+      if(!r.ok){err.textContent=secErr(r);return}
+      sentTo=e;codeBox.hidden=false;codeIn.value="";codeIn.focus();
+      startTimer(r.resend||60);
+      toast(VT("کد به "+r.email+" ارسال شد.","Code sent to "+r.email+"."));
+    });
+  }
+  sendB.addEventListener("click",send);
+  resend.addEventListener("click",function(){emailIn.value=sentTo||emailIn.value;send()});
+  emailIn.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();send()}});
+  function verify(){
+    var c=codeIn.value.replace(/\D/g,"");err.textContent="";
+    if(c.length!==6){err.textContent=VT("کد ۶ رقمی را وارد کنید.","Enter the 6-digit code.");codeIn.focus();return}
+    okB.disabled=true;
+    call("mrg_email_verify",{p_code:c}).then(function(r){
+      okB.disabled=false;
+      if(S!==st||ovEl!==o)return;
+      if(!r.ok){err.textContent=secErr(r);return}
+      clearInterval(tmr);codeBox.hidden=true;emailIn.value="";sentTo="";
+      paintStatus(r.email,null);
+      toast(VT("ایمیل شما تأیید و روی حساب ذخیره شد.","Your email was verified and saved to your account."));
+    });
+  }
+  okB.addEventListener("click",verify);
+  codeIn.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();verify()}});
+}
+
 /* ---------- شروع / پایان ---------- */
 function start(user,prof){
   stop();
@@ -4131,6 +4305,24 @@ window.MRGOnline=Object.freeze({start:start,stop:stop});
 .vc-mt{font-weight:700;font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vc-ms{font-size:12px;opacity:.8}
 .toast{z-index:90!important}
+</style>
+
+<style id="mrg-sec-css">
+.sec-status{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7;margin-bottom:4px}
+.sec-status.ok{border-color:#2fbf7155;background:#2fbf7114}
+.sec-status b{direction:ltr;unicode-bidi:embed}
+.sec-code{text-align:center;letter-spacing:8px;font-size:20px;font-weight:700}
+.ag-fg{position:fixed;inset:0;z-index:50;background:#0008;display:flex;padding:16px;overflow:auto;animation:mo-fade .2s ease both}
+.ag-fg[hidden]{display:none}
+.ag-fg-card{margin:auto;width:min(420px,100%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:26px 22px;box-shadow:0 20px 60px #0006}
+.ag-fg-card h3{margin:0 0 6px;font-size:20px}
+.ag-fg-card p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.8}
+.ag-fg-card .ag-f{margin-bottom:12px}
+.ag-fg-card .ag-submit{width:100%}
+.ag-fg-card .ag-back{display:block;width:100%;margin-top:10px;text-align:center}
+.ag-fg-ok{background:#2fbf7118;border:1px solid #2fbf7155;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.ag-fg-c{text-align:center;letter-spacing:8px;font-size:20px;font-weight:700}
+.ag-toast{z-index:90!important}
 </style>
 
 <style id="mrg-section-motion-css">
