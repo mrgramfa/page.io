@@ -1426,7 +1426,9 @@ function renderSide0(){
   var q=S.q.trim(),ql=q.replace(/^@+/,"").toLowerCase();
   E.list.textContent="";E.q.placeholder=T("searchUsers");paintMe();renderTray();
   if(!q){
-    var mrgAll=allItems();E.list.appendChild(savedItem());
+    var mrgAll=allItems();if(S.arch&&!mrgAll.length){S.arch=false;mrgAll=allItems()}
+    E.list.appendChild(S.arch?archHead():savedItem());
+    var mrgArR=S.arch?null:archRow();if(mrgArR)E.list.appendChild(mrgArR);
     if(!mrgAll.length)E.list.appendChild(h("li",{class:"empty"},h("h2",{text:T("noChatsTitle")}),T("noChatsText")));
     mrgAll.forEach(function(it){E.list.appendChild(it.r?roomItem(it.r):chatItem(it.c))});
     return;
@@ -1443,9 +1445,10 @@ function renderSide0(){
 }
 function chatItem(c){
   var u=c.peer;
-  var li=row(u,preview(c.last),shortTime(c.last.ts),c.unread?nf(c.unread):0,S.open===u.uid,function(){openChat(u.uid)});
+  var bk=isBlocked(u.uid);
+  var li=row(u,bk?"🚫 "+VT("مسدود شده","Blocked","محظور"):preview(c.last),shortTime(c.last.ts),(c.unread&&!bk)?nf(c.unread):0,S.open===u.uid,function(){openChat(u.uid)});
   markPin(li,u.uid);
-  var menu=function(x,y){li.dataset.lp="1";showMenu(x,y,[pinItem(u.uid),{label:T("deleteChat"),cls:"del",fn:function(){confirmDeleteChat(u.uid)}}])};
+  var menu=function(x,y){li.dataset.lp="1";showMenu(x,y,[pinItem(u.uid),archItem(u.uid),blockItem(u.uid),{label:T("deleteChat"),cls:"del",fn:function(){confirmDeleteChat(u.uid)}}])};
   li.addEventListener("click",function(e){if(li.dataset.lp){delete li.dataset.lp;e.stopImmediatePropagation();e.preventDefault()}},true);
   li.addEventListener("contextmenu",function(e){e.preventDefault();menu(e.clientX,e.clientY)});
   var lt=null;
@@ -1516,7 +1519,7 @@ function renderMain(){
   var comp=h("div",{class:"comp"},E.attachBtn,E.ta,E.micBtn,E.sendBtn,E.file);E.comp=comp;
   E.pin=h("div",{class:"mo-pin",hidden:true});
   E.main.appendChild(h("section",{class:"cv"},head,E.vcb=h("div",{class:"vc-bar",hidden:true}),E.pin,E.msgs,E.bar,comp));
-  mrgAnimateSection();roomPostRender(comp);
+  mrgAnimateSection();roomPostRender(comp);blockPostRender(comp);
   updateHead();updateBar();renderMsgs(true);updatePinBar();syncPins();syncReacts();vcPaintBar();
   if(!matchMedia("(pointer:coarse)").matches)E.ta.focus();
 }
@@ -1561,7 +1564,7 @@ function upsert(uid,m){
 }
 function renderMsgs(mode){
   var box=E.msgs;if(!box||!S||!S.open)return;
-  var arr=S.msgs[S.open]||[];
+  var arr=blkFilter(S.open,S.msgs[S.open]||[]);
   var near=mode===true||(box.scrollHeight-box.scrollTop-box.clientHeight<90);
   var ph=box.scrollHeight,pt=box.scrollTop;
   box.textContent="";
@@ -1770,6 +1773,7 @@ function prepareFile(file){
 /* ---------- ارسال ---------- */
 function send(){
   var peer=S.open;if(!peer)return;
+  if(isBlocked(peer)){blkNoSend();return}
   var text=E.ta.value.trim();
   if(S.edit){commitEdit(text);return}
   var pf=S.pf;if(!text&&!pf)return;
@@ -1871,7 +1875,12 @@ function showProfile(uid){
       (u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
     var acts=h("div",{class:"mo-acts"});
     if(mine)acts.appendChild(h("button",{class:"btn",type:"button",onclick:editProfile},T("editProfile")));
-    else acts.appendChild(h("button",{class:"btn",type:"button",onclick:function(){closeOv();openChat(uid)}},T("sendMsg")));
+    else{
+      acts.appendChild(h("button",{class:"btn",type:"button",onclick:function(){closeOv();openChat(uid)}},T("sendMsg")));
+      var mrgBk=isBlocked(uid);
+      acts.appendChild(h("button",{class:"btn "+(mrgBk?"g":"mo-danger"),type:"button",onclick:function(){if(isBlocked(uid)){unblockUser(uid).then(function(ok){if(ok)paint()})}else confirmBlock(uid)}},
+        VT(mrgBk?"رفع مسدودی":"مسدود کردن",mrgBk?"Unblock":"Block",mrgBk?"إلغاء الحظر":"حظر")));
+    }
     o.appendChild(h("div",{class:"mo-card",role:"dialog","aria-modal":"true"},cover,rows,acts));
   }
   paint();
@@ -1936,7 +1945,7 @@ function openMenu(){
 
 /* ---------- همگام‌سازی (polling) ---------- */
 function updateTitle(){
-  var n=0;S.chats.forEach(function(c){n+=c.unread||0});(S.rooms||[]).forEach(function(r){n+=r.unread||0});
+  var n=0;S.chats.forEach(function(c){n+=unreadOf(c)});(S.rooms||[]).forEach(function(r){n+=isArch(rkey(r.id))?0:(r.unread||0)});
   document.title=(n?"("+n+") ":"")+"MR Gram";
   paintTabs();
 }
@@ -2025,11 +2034,11 @@ function loadTray(){
 function renderTray(){
   if(!S||!E.tray)return;
   E.tray.textContent="";
-  if(S.noStories||S.q.trim()){E.tray.hidden=true;return}
+  if(S.noStories||S.q.trim()||S.arch){E.tray.hidden=true;return}
   E.tray.hidden=false;
   var mine=S.tray.filter(function(t){return t.mine})[0]||null;
   E.tray.appendChild(trayItem(S.me,mine,true));
-  S.tray.forEach(function(t){if(!t.mine)E.tray.appendChild(trayItem(t.user,t,false))});
+  S.tray.forEach(function(t){if(!t.mine&&!isBlocked(t.user.uid))E.tray.appendChild(trayItem(t.user,t,false))});
 }
 function trayItem(u,t,isMe){
   var ring=h("div",{class:"mo-ring"+(t?((t.seen&&!isMe)?" seen":" new"):"")},avatar(u.uid,52));
@@ -2428,6 +2437,7 @@ function storyThumb(s){
 }
 function sendStoryReply(inp){
   var text=inp.value.trim();if(!text||!V)return;
+  var mrgOw=V.order&&V.order[V.oi];if(mrgOw&&isBlocked(mrgOw)){blkNoSend();return}
   var s=cur(),thumb=storyThumb(s);inp.disabled=true;var st=S;
   call("mrg_story_reply",{p_story:s.id,p_body:text,p_thumb:thumb,p_id:uuid()}).then(function(r){
     if(S!==st)return;
@@ -2576,6 +2586,7 @@ function finishRec(r){
   fr.readAsDataURL(blob);
 }
 function sendVoice(peer,blob,ms,data,type){
+  if(isBlocked(peer)){blkNoSend();return}
   var id=uuid(),ext=/ogg/.test(type)?"ogg":/mp4|aac/.test(type)?"m4a":"webm",name="voice-"+Date.now()+"-"+Math.round(ms)+"."+ext;
   var m={id:id,ord:1e15+(++loc),seq:0,from:S.me.uid,to:peer,body:"",ts:Date.now(),edited:false,deleted:false,read:false,thumb:null,voice:ms,
     file:{id:"local:"+id,name:name,type:type,size:blob.size},
@@ -2592,7 +2603,7 @@ function headMenu(e){
   if(isRoom(S.open)){roomHeadMenu(e);return}
   var r=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl",uid=S.open;
   showMenu(rtl?r.left:r.right-170,r.bottom+4,[
-    {label:T("viewProfile"),fn:function(){showProfile(uid)}},pinItem(uid),
+    {label:T("viewProfile"),fn:function(){showProfile(uid)}},pinItem(uid),archItem(uid),blockItem(uid),
     {label:T("deleteChat"),cls:"del",fn:function(){confirmDeleteChat(uid)}}
   ]);
 }
@@ -2622,7 +2633,7 @@ function confirmDeleteChat(uid){
 }
 function dropChatLocal(uid){
   S.chats=S.chats.filter(function(c){return c.peer.uid!==uid});
-  delete S.msgs[uid];delete S.more[uid];dropPins(uid);
+  delete S.msgs[uid];delete S.more[uid];dropPins(uid);archSet(uid,false);
   if(S.open===uid){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain()}
   renderSide();updateTitle();
 }
@@ -2816,6 +2827,7 @@ function allItems(){
   var a=[];
   S.chats.forEach(function(c){a.push({c:c,t:(c.last&&c.last.ts)||0})});
   (S.rooms||[]).forEach(function(r){a.push({r:r,t:r.last?r.last.ts:(r.created||0)})});
+  a=a.filter(function(it){var ak=it.r?rkey(it.r.id):it.c.peer.uid;return S.arch?isArch(ak):!isArch(ak)});
   var p=chatPins(),o=function(it){var i=p.indexOf(it.r?rkey(it.r.id):it.c.peer.uid);return i<0?999:i};
   a.sort(function(x,y){return o(x)-o(y)||y.t-x.t});return a;
 }
@@ -2825,7 +2837,7 @@ function roomItem(r){
   var nm=li.querySelector(".name");if(nm)nm.textContent=(r.kind==="channel"?"📢 ":"👥 ")+r.name;
   markPin(li,k);
   var menu=function(x,y){li.dataset.lp="1";showMenu(x,y,[
-    pinItem(k),{label:T("gInfo"),fn:function(){showRoomInfo(r.id)}},
+    pinItem(k),archItem(k),{label:T("gInfo"),fn:function(){showRoomInfo(r.id)}},
     r.role==="owner"?{label:T("gDeleteRoom"),cls:"del",fn:function(){confirmRoom("delete",r.id)}}:{label:T("gLeave"),cls:"del",fn:function(){confirmRoom("leave",r.id)}}])};
   li.addEventListener("click",function(e){if(li.dataset.lp){delete li.dataset.lp;e.stopImmediatePropagation();e.preventDefault()}},true);
   li.addEventListener("contextmenu",function(e){e.preventDefault();menu(e.clientX,e.clientY)});
@@ -2842,7 +2854,7 @@ function addRoomLocal(meta,avData){
 function dropRoomLocal(id){
   var k=rkey(id);
   S.rooms=(S.rooms||[]).filter(function(x){return x.id!==id});
-  delete S.msgs[k];delete S.more[k];delete S.rseq[id];dropPins(k);
+  delete S.msgs[k];delete S.more[k];delete S.rseq[id];dropPins(k);archSet(k,false);
   if(S.open===k){if(R)stopRec(false);S.open=null;S.reply=S.edit=S.pf=null;renderMain()}
   closeOv();renderSide();updateTitle();
 }
@@ -3463,7 +3475,7 @@ function editRoom(id){
 function roomHeadMenu(e){
   var r=roomById(rid(S.open));if(!r)return;
   var b=e.currentTarget.getBoundingClientRect(),rtl=document.documentElement.dir==="rtl";
-  var items=[{label:T("gInfo"),fn:function(){showRoomInfo(r.id)}}];
+  var items=[{label:T("gInfo"),fn:function(){showRoomInfo(r.id)}},archItem(S.open)];
   if(has(r,"edit_info"))items.push({label:T("gEditInfo"),fn:function(){editRoom(r.id)}});
   if(has(r,"settings"))items.push({label:T("gPerms"),fn:function(){roomSettings(r.id)}});
   items.push(r.role==="owner"?{label:T("gDeleteRoom"),cls:"del",fn:function(){confirmRoom("delete",r.id)}}:{label:T("gLeave"),cls:"del",fn:function(){confirmRoom("leave",r.id)}});
@@ -3970,6 +3982,7 @@ function vcRing(mode){
 
 /* --- شروع تماس --- */
 function vcFromHead(k,video){
+  if(isBlocked(k)){blkNoSend();return}
   vcAudioCtx();
   if(isRoom(k))vcStart({p_room:rid(k)},video);else vcStart({p_peer:k},video);
 }
@@ -4019,6 +4032,7 @@ function vcEnter(r,stream,video){
 
 /* --- تماس ورودی --- */
 function vcIncoming(inc){
+  if(isBlocked(inc.from)){if(!vcBlkSeen[inc.id]){vcBlkSeen[inc.id]=1;call("mrg_call_leave",{p_call:inc.id,p_decline:true})}return}
   VI={id:inc.id,from:inc.from,video:null};
   ensureSenders([inc.from]);
   vcAudioCtx();vcRing("in");vcPaint();
@@ -4651,6 +4665,7 @@ function start(user,prof){
   unauthOnce=false;
   S={me:{uid:MRG.uidOf(user),username:user.username||"",first:prof.firstName||"",last:prof.lastName||"",bio:"",av:0},
      chats:[],msgs:{},more:{},open:null,cursor:0,q:"",res:null,reply:null,edit:null,pf:null,timer:null,busy:false,started:false,setupErr:false,tray:[],noStories:false,rooms:[],rseq:{},seen:{},rres:null};
+  blkCache={};blkLoaded=false;blkBusy=false;
   loadAv();U={};U[S.me.uid]=S.me;
   if(prof.avatar&&DATA_RE.test(prof.avatar))AV[S.me.uid]={v:-1,a:prof.avatar};
   root.hidden=false;build();renderSide();renderMain();
@@ -4660,7 +4675,7 @@ function start(user,prof){
     if(r.ok&&r.me){
       S.me=r.me;U[r.me.uid]=r.me;
       if(r.me.avatar)AV[r.me.uid]={v:r.me.av,a:r.me.avatar};
-      paintAll();renderSide();boot();vcSchedule(true);privReset();
+      paintAll();renderSide();blkLoad();boot();vcSchedule(true);privReset();
     }else if(r.error&&r.error.code==="nosetup"){S.setupErr=true;renderMain()}
     else{toast(errText(r));S.timer=setTimeout(function(){if(S===st)start(user,prof)},5000)}
   });
@@ -4669,7 +4684,7 @@ function stop(){
   vcShutdown();
   if(S){clearTimeout(S.timer);clearTimeout(qt)}clearTimeout(rtm);clearTimeout(rqt);rbusy=false;
   if(R)stopRec(false);Object.keys(PL).forEach(function(k){if(PL[k].a)PL[k].a.pause()});PL={};
-  S=null;closeViewer();clearInterval(trayIv);U={};
+  S=null;blkCache={};blkLoaded=false;blkBusy=false;closeViewer();clearInterval(trayIv);U={};
   Object.keys(FILES).forEach(function(k){try{URL.revokeObjectURL(FILES[k])}catch(e){}});FILES={};
   closeMenu();closeOv();root.hidden=true;root.textContent="";document.title="MR Gram";
 }
@@ -4689,6 +4704,207 @@ MRG.subscribe(function(){
   if(S.open){var ta=E.ta?E.ta.value:"";renderMain();if(E.ta){E.ta.value=ta;autosize()}}else renderMain();
   if(E.q)E.q.value=q;
 });
+/* ===== بلاک کردن کاربر و بایگانی چت (ذخیره‌ی محلی روی همین دستگاه، جدا برای هر حساب) ===== */
+Object.assign(IC,{
+  stBan:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  stArchive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/>',
+  stInfo:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+});
+var vcBlkSeen={},blkFetched={};
+
+/* --- بلاک: همگام‌سازی با Supabase --- */
+var blkCache={},blkBusy=false,blkLoaded=false;
+function blkWin(){return blkCache}
+function blkLoad(){
+  if(!S||blkBusy)return Promise.resolve(false);
+  blkBusy=true;var st=S;
+  return call("mrg_block_list",{}).then(function(r){
+    if(S!==st)return false;
+    blkBusy=false;
+    if(!r.ok){if(r.error&&r.error.code==="nosetup")toast(VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase first.","شغّل mr-gram-block.sql في Supabase أولاً."));return false}
+    var w={};
+    (r.items||[]).forEach(function(x){
+      if(!x||!x.uid)return;
+      (w[x.uid]||(w[x.uid]=[])).push([new Date(x.blocked_at).getTime(),x.unblocked_at?new Date(x.unblocked_at).getTime():0]);
+    });
+    blkCache=w;blkLoaded=true;
+    if(S===st){blkChanged(null);if(!S.open&&S.setPage==="blocked")renderMain()}
+    return true;
+  }).catch(function(){if(S===st)blkBusy=false;return false});
+}
+function isBlocked(uid){
+  if(!S||!uid||isRoom(uid))return false;
+  var w=blkWin()[uid];return!!(w&&w.length&&w[w.length-1][1]===0);
+}
+function blkHides(uid,m){
+  if(!m||m.from!==uid)return false;
+  var w=blkWin()[uid]||[];
+  for(var i=0;i<w.length;i++)if(m.ts>=w[i][0]&&(w[i][1]===0||m.ts<=w[i][1]))return true;
+  return false;
+}
+function blkFilter(uid,arr){
+  if(!uid||isRoom(uid))return arr;
+  var w=blkWin()[uid];if(!w||!w.length)return arr;
+  return arr.filter(function(m){return!blkHides(uid,m)});
+}
+function blockedList(){var w=blkWin();return Object.keys(w).filter(function(k){return isBlocked(k)})}
+function blockUser(uid){
+  if(!uid||uid===S.me.uid||isRoom(uid))return Promise.resolve(false);
+  if(isBlocked(uid))return Promise.resolve(true);
+  var st=S;
+  return call("mrg_block_add",{p_uid:uid}).then(function(r){
+    if(S!==st)return false;
+    if(!r.ok){toast(r.error&&r.error.code==="nosetup"?VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase.","شغّل mr-gram-block.sql في Supabase."):errText(r));return false}
+    var a=blkCache[uid]||[];a.push([Date.now(),0]);blkCache[uid]=a;blkLoaded=true;return true;
+  });
+}
+function unblockUser(uid){
+  if(!uid)return Promise.resolve(false);
+  if(!isBlocked(uid))return Promise.resolve(true);
+  var st=S;
+  return call("mrg_block_remove",{p_uid:uid}).then(function(r){
+    if(S!==st)return false;
+    if(!r.ok){toast(r.error&&r.error.code==="nosetup"?VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase.","شغّل mr-gram-block.sql في Supabase."):errText(r));return false}
+    var a=blkCache[uid]||[];if(a.length&&a[a.length-1][1]===0)a[a.length-1][1]=Date.now();
+    blkCache[uid]=a;blkChanged(uid);toast(VT("کاربر از حالت مسدود خارج شد.","User unblocked.","تم إلغاء حظر المستخدم."));return true;
+  });
+}
+function blkChanged(uid){
+  if(!S)return;
+  renderSide();renderTray();updateTitle();
+  if(S.open===uid||(!S.open&&S.setPage==="blocked"))renderMain();
+  if(S.tab==="settings")paintSettings();
+}
+function blkNoSend(){toast(VT("این کاربر را مسدود کرده‌اید؛ ابتدا رفع مسدودی کنید.","You blocked this user. Unblock them first.","لقد حظرت هذا المستخدم. ألغِ الحظر أولاً."))}
+function blockItem(uid){
+  var b=isBlocked(uid);
+  return{label:"🚫 "+VT(b?"رفع مسدودی":"مسدود کردن",b?"Unblock":"Block",b?"إلغاء الحظر":"حظر"),cls:b?"":"del",
+    fn:function(){if(b)unblockUser(uid);else confirmBlock(uid)}};
+}
+function confirmBlock(uid){
+  closeOv();closeMenu();
+  var u=U[uid];if(!u)return;
+  var ok=h("button",{class:"btn mo-danger",type:"button"},VT("مسدود کردن","Block","حظر"));
+  var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},
+    h("div",{class:"mo-card",role:"dialog","aria-modal":"true",style:"padding:22px"},
+      h("h3",{text:VT("«"+dn(u)+"» مسدود شود؟","Block "+dn(u)+"?","حظر "+dn(u)+"؟"),style:"font-size:17px;margin-bottom:6px;line-height:1.6"}),
+      h("p",{text:VT("پیام‌ها، تماس‌ها و استوری‌های این کاربر دیگر برای شما نمایش داده نمی‌شود و نمی‌توانید به او پیام بدهید. هر زمان خواستید می‌توانید رفع مسدودی کنید.",
+        "This user's messages, calls and stories will no longer be shown to you, and you won't be able to message them. You can unblock them at any time.",
+        "لن تظهر لك رسائل هذا المستخدم ولا مكالماته ولا قصصه، ولن تتمكن من مراسلته. يمكنك إلغاء الحظر في أي وقت."),
+        style:"color:var(--muted);font-size:14px"}),
+      h("div",{class:"mo-acts",style:"padding:16px 0 0"},ok,h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn")))));
+  document.body.appendChild(o);ovEl=o;
+  ok.addEventListener("click",function(){
+    ok.disabled=true;
+    blockUser(uid).then(function(done){
+      ok.disabled=false;
+      if(!done)return;
+      closeOv();blkChanged(uid);
+      toast(VT("کاربر مسدود شد.","User blocked.","تم حظر المستخدم."));
+    });
+  });
+}
+function blockPostRender(comp){
+  var uid=S.open;if(!uid||isRoom(uid)||!isBlocked(uid))return;
+  comp.hidden=true;
+  comp.parentNode.appendChild(h("div",{class:"mrg-blk-bar"},
+    h("span",{text:VT("این کاربر را مسدود کرده‌اید.","You blocked this user.","لقد حظرت هذا المستخدم.")}),
+    h("button",{class:"btn",type:"button",onclick:function(){unblockUser(uid)}},VT("رفع مسدودی","Unblock","إلغاء الحظر"))));
+}
+function blockedBody(){
+  var list=blockedList(),wrap=h("div",{class:"mrg-sp-in"}),st=S;
+  wrap.appendChild(h("div",{class:"mrg-hint",text:VT(
+    "پیام‌ها، تماس‌ها و استوری‌های کاربران مسدودشده برای شما نمایش داده نمی‌شود.",
+    "Messages, calls and stories from blocked users are not shown to you.",
+    "لا تظهر لك رسائل المستخدمين المحظورين ولا مكالماتهم ولا قصصهم.")}));
+  if(!list.length){
+    wrap.appendChild(h("div",{class:"empty"},
+      h("h2",{text:VT("کاربر مسدودی ندارید","No blocked users","لا يوجد مستخدمون محظورون")}),
+      VT("از منوی هر گفتگو یا از پروفایل کاربر می‌توانید او را مسدود کنید.","You can block someone from the chat menu or from their profile.","يمكنك حظر أي مستخدم من قائمة الدردشة أو من ملفه الشخصي.")));
+    return wrap;
+  }
+  var g=h("div",{class:"mrg-grp",style:"margin-top:14px"});
+  list.forEach(function(uid){
+    var u=U[uid]||{uid:uid};
+    g.appendChild(h("div",{class:"mrg-row mrg-blk-row"},avatar(uid,40),
+      h("span",{class:"mrg-lb",text:dn(u)||uid}),
+      h("button",{class:"btn g",type:"button",onclick:function(){unblockUser(uid)}},VT("رفع مسدودی","Unblock","إلغاء الحظر"))));
+    if(!U[uid]&&!blkFetched[uid]){
+      blkFetched[uid]=1;
+      call("mrg_get_user",{p_uid:uid}).then(function(r){
+        if(S!==st)return;
+        if(r.ok&&r.user){mergeUser(r.user);if(!S.open&&S.setPage==="blocked")renderMain()}
+      });
+    }
+  });
+  wrap.appendChild(g);return wrap;
+}
+
+/* --- بایگانی --- */
+function archKeys(){var a=lsGet("archived",[]);return Array.isArray(a)?a:[]}
+function isArch(k){return archKeys().indexOf(k)>-1}
+function archSet(k,on){var a=archKeys().filter(function(x){return x!==k});if(on)a.unshift(k);return lsSet("archived",a)}
+function archAll(){
+  var a=[];
+  S.chats.forEach(function(c){if(isArch(c.peer.uid))a.push({c:c})});
+  (S.rooms||[]).forEach(function(r){if(isArch(rkey(r.id)))a.push({r:r})});
+  return a;
+}
+function archCount(){return archAll().length}
+function unreadOf(c){return(isBlocked(c.peer.uid)||isArch(c.peer.uid))?0:(c.unread||0)}
+function archItem(k){
+  var on=isArch(k);
+  return{label:"🗄 "+VT(on?"خارج کردن از بایگانی":"بایگانی چت",on?"Unarchive chat":"Archive chat",on?"إلغاء أرشفة الدردشة":"أرشفة الدردشة"),
+    fn:function(){toggleArch(k)}};
+}
+function toggleArch(k){
+  var on=!isArch(k);
+  if(!archSet(k,on))return;
+  if(!on&&!archCount())S.arch=false;
+  renderSide();updateTitle();
+  if(S.tab==="settings")paintSettings();
+  toast(VT(on?"چت بایگانی شد.":"چت از بایگانی خارج شد.",on?"Chat archived.":"Chat unarchived.",on?"تمت أرشفة الدردشة.":"تم إلغاء أرشفة الدردشة."));
+}
+function openArchive(){
+  if(!S)return;
+  if(!archCount()){toast(VT("بایگانی خالی است.","The archive is empty.","الأرشيف فارغ."));return}
+  if(S.tab&&S.tab!=="chats")setTab("chats");
+  if(S.q&&S.q.trim())closeSearch();
+  S.arch=true;renderSide();
+}
+function closeArchive(){S.arch=false;renderSide()}
+function archRow(){
+  var all=archAll();if(!all.length)return null;
+  var un=0;all.forEach(function(it){un+=it.c?unreadOfRaw(it.c):(it.r.unread||0)});
+  var av=h("div",{class:"av mrg-arch-ic",style:"width:48px;height:48px"},icon("stArchive"));
+  return h("li",{class:"item","data-k":"__arch",role:"button",tabindex:"0",onclick:openArchive,
+    onkeydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openArchive()}}},
+    av,h("div",{class:"mt"},
+      h("div",{class:"row"},h("span",{class:"name",text:VT("بایگانی","Archive","الأرشيف")})),
+      h("div",{class:"row"},h("span",{class:"sub",text:nf(all.length)+" "+VT("چت","chats","دردشة")}),un?h("span",{class:"badge",text:nf(un)}):null)));
+}
+function unreadOfRaw(c){return isBlocked(c.peer.uid)?0:(c.unread||0)}
+function archHead(){
+  var av=h("div",{class:"av mrg-arch-ic",style:"width:48px;height:48px"},icon("back"));
+  return h("li",{class:"item","data-k":"__archh",role:"button",tabindex:"0",onclick:closeArchive,
+    onkeydown:function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();closeArchive()}}},
+    av,h("div",{class:"mt"},
+      h("div",{class:"row"},h("span",{class:"name",text:VT("بایگانی","Archive","الأرشيف")})),
+      h("div",{class:"row"},h("span",{class:"sub",text:VT("بازگشت به همه‌ی چت‌ها","Back to all chats","العودة إلى كل الدردشات")}))));
+}
+
+/* --- درباره ما --- */
+function aboutBody(){
+  return h("div",{class:"mrg-sp-in mrg-about"},
+    h("div",{class:"mrg-ab-card"},
+      h("div",{class:"mrg-ab-logo"},icon("stChat")),
+      h("div",{class:"mrg-ab-name",text:brandName()}),
+      h("p",{class:"mrg-ab-text",dir:"auto",text:VT(
+        "این پیامرسان توسط محمدعلی امیری پور و محمد رحیم آبادی ، دو هنرآموز کامپیوتر ساخته شده است.",
+        "This messenger was built by Mohammad Ali Amiripour and Mohammad Rahimabadi, two computer vocational students.",
+        "تم تطوير تطبيق المراسلة هذا على يد محمد علي أميري بور ومحمد رحيم آبادي، وهما متدرّبان في مجال الحاسوب.")})));
+}
+
 /* ===== بخش تنظیمات (مثل تلگرام): تب پایین + پروفایل بالا + تم‌ها ===== */
 Object.assign(IC,{
 stChat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/>',
@@ -4738,7 +4954,7 @@ function mkTabs(){
 }
 function paintTabs(){
   if(!E.tabBtn||!S)return;
-  var n=0;S.chats.forEach(function(c){n+=c.unread||0});(S.rooms||[]).forEach(function(r){n+=r.unread||0});
+  var n=0;S.chats.forEach(function(c){n+=unreadOf(c)});(S.rooms||[]).forEach(function(r){n+=isArch(rkey(r.id))?0:(r.unread||0)});
   var cur=S.tab||"chats",lab={chats:VT("پیام‌رسان","Messenger","المراسلة"),settings:VT("تنظیمات","Settings","الإعدادات")};
   Object.keys(E.tabBtn).forEach(function(k){
     var o=E.tabBtn[k];o.b.className="mrg-tab"+(k===cur?" on":"");
@@ -4803,9 +5019,11 @@ function paintSettings(){
     srow("stUser","#4facfe","#2f7fd1",T("myProfile"),"",function(){showProfile(S.me.uid)})]));
   E.setBody.appendChild(sgroup(VT("حریم خصوصی و امنیت","Privacy & security","الخصوصية والأمان"),[
     srow("stLock","#f59e0b","#d97706",VT("حریم خصوصی","Privacy","الخصوصية"),"",function(){openSetPage("privacy")}),
-    srow("stShield","#34d399","#059669",VT("امنیت حساب","Account security","أمان الحساب"),"",openSecurity)]));
+    srow("stShield","#34d399","#059669",VT("امنیت حساب","Account security","أمان الحساب"),"",openSecurity),
+    srow("stBan","#f87171","#dc2626",VT("کاربران مسدودشده","Blocked users","المستخدمون المحظورون"),blockedList().length?nf(blockedList().length):"",function(){openSetPage("blocked")})]));
   E.setBody.appendChild(sgroup(VT("پیام‌ها و محتوا","Messages & content","الرسائل والمحتوى"),[
     srow("stBook","#fbbf24","#f59e0b",T("savedTitle"),"",function(){setTab("chats");openSaved()}),
+    srow("stArchive","#94a3b8","#64748b",VT("چت‌های بایگانی‌شده","Archived chats","الدردشات المؤرشفة"),archCount()?nf(archCount()):"",openArchive),
     srow("stCam","#f472b6","#db2777",T("addStory"),"",openCompose)]));
   E.setBody.appendChild(sgroup(VT("گروه‌ها و کانال‌ها","Groups & channels","المجموعات والقنوات"),[
     srow("stUsers","#60a5fa","#3b82f6",T("gNewGroup"),"",function(){openCreate("group")}),
@@ -4816,6 +5034,8 @@ function paintSettings(){
     srow("stGlobe","#2dd4bf","#0d9488",VT("زبان","Language","اللغة"),langName(),function(){openSetPage("language")})]));
   E.setBody.appendChild(sgroup("",[
     srow("stLogout","#f87171","#dc2626",MRG.t("logoutFull"),"",logoutAsk,"del")]));
+  E.setBody.appendChild(sgroup("",[
+    srow("stInfo","#38bdf8","#0284c7",VT("درباره ما","About us","من نحن"),"",function(){openSetPage("about")})]));
   E.setBody.scrollTop=y;
 }
 
@@ -4842,6 +5062,12 @@ function renderSetPage(){
     title=VT("حریم خصوصی و امنیت","Privacy & security","الخصوصية والأمان");
     if(!MYPok)privLoadMine();
     body=privacyBody();
+  }else if(p==="blocked"){
+    title=VT("کاربران مسدودشده","Blocked users","المستخدمون المحظورون");
+    body=blockedBody();
+  }else if(p==="about"){
+    title=VT("درباره ما","About us","من نحن");
+    body=aboutBody();
   }else{
     title=VT("ظاهر و تم","Appearance","المظهر");
     var grid=h("div",{class:"mrg-thg",role:"radiogroup"}),cur=curThemeId(),all=window.mrgThemes||{};
@@ -5165,8 +5391,8 @@ body::before,#ag::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer
 .item.pinned:not(.on){background:color-mix(in srgb,var(--brand) 11%,transparent)}
 .mo-pinned{font-size:12px;flex:none;animation:pin-in .6s var(--spring)}
 @keyframes pin-in{from{transform:translateY(-14px) rotate(-60deg) scale(2);opacity:0}}
-.av{border-radius:38%;transition:border-radius .4s var(--spring),transform .4s var(--spring)}
-.item:hover .av,.item.on .av{border-radius:50%;transform:rotate(-6deg)}
+.av,.mo-av{border-radius:50%!important;transition:transform .4s var(--spring)}
+.item:hover .av,.item.on .av{transform:scale(1.06)}
 .badge{animation:pop .5s var(--spring)}@keyframes pop{from{transform:scale(0)}}
 .b{box-shadow:0 3px 12px #2a1a8a1c;border-bottom-left-radius:6px}
 .b.me{--ink:#fff;--muted:#ffffffc9;--brand:#fff;--line:#ffffff55;--on:#4c3fd6;--hover:#ffffff22;color:#fff;background:linear-gradient(135deg,#5b4cf0,#a43fd6);border-bottom-left-radius:var(--radius);border-bottom-right-radius:6px}
@@ -5191,6 +5417,22 @@ body::before,#ag::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer
 @keyframes rip{from{opacity:.55}to{opacity:0;transform:scale(9)}}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.mrg-rip{display:none}}
+</style>
+<style id="mrg-blk-css">
+.mrg-blk-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--panel) 88%,transparent);border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.mrg-blk-bar span{flex:1;min-width:0}
+.mrg-blk-bar .btn{margin:0;flex:none;padding:7px 18px}
+.mrg-blk-row{cursor:default;text-align:start}
+.mrg-blk-row .btn{margin:0;flex:none;padding:6px 14px;font-size:13px}
+.mrg-arch-ic{background:linear-gradient(145deg,#94a3b8,#64748b);color:#fff}
+.mrg-arch-ic svg{width:22px;height:22px}
+.item.on .mrg-arch-ic{background:var(--on);color:var(--brand)}
+.mrg-about{padding:24px 0}
+.mrg-ab-card{margin:0 12px;padding:30px 22px;border-radius:24px;text-align:center;background:color-mix(in srgb,var(--hover) 65%,transparent)}
+.mrg-ab-logo{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 55%,#000))}
+.mrg-ab-logo svg{width:36px;height:36px}
+.mrg-ab-name{font-size:20px;font-weight:700;margin-bottom:10px}
+.mrg-ab-text{color:var(--muted);line-height:2.1;font-size:15px}
 </style>
 <style id="mrg-settings-css">
 /* ===== تب‌های پایین و صفحه‌ی تنظیمات ===== */
