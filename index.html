@@ -1878,7 +1878,7 @@ function showProfile(uid){
     else{
       acts.appendChild(h("button",{class:"btn",type:"button",onclick:function(){closeOv();openChat(uid)}},T("sendMsg")));
       var mrgBk=isBlocked(uid);
-      acts.appendChild(h("button",{class:"btn "+(mrgBk?"g":"mo-danger"),type:"button",onclick:function(){if(isBlocked(uid)){unblockUser(uid).then(function(ok){if(ok)paint()})}else confirmBlock(uid)}},
+      acts.appendChild(h("button",{class:"btn "+(mrgBk?"g":"mo-danger"),type:"button",onclick:function(){if(isBlocked(uid)){unblockUser(uid);paint()}else confirmBlock(uid)}},
         VT(mrgBk?"رفع مسدودی":"مسدود کردن",mrgBk?"Unblock":"Block",mrgBk?"إلغاء الحظر":"حظر")));
     }
     o.appendChild(h("div",{class:"mo-card",role:"dialog","aria-modal":"true"},cover,rows,acts));
@@ -4665,7 +4665,6 @@ function start(user,prof){
   unauthOnce=false;
   S={me:{uid:MRG.uidOf(user),username:user.username||"",first:prof.firstName||"",last:prof.lastName||"",bio:"",av:0},
      chats:[],msgs:{},more:{},open:null,cursor:0,q:"",res:null,reply:null,edit:null,pf:null,timer:null,busy:false,started:false,setupErr:false,tray:[],noStories:false,rooms:[],rseq:{},seen:{},rres:null};
-  blkCache={};blkLoaded=false;blkBusy=false;
   loadAv();U={};U[S.me.uid]=S.me;
   if(prof.avatar&&DATA_RE.test(prof.avatar))AV[S.me.uid]={v:-1,a:prof.avatar};
   root.hidden=false;build();renderSide();renderMain();
@@ -4675,7 +4674,7 @@ function start(user,prof){
     if(r.ok&&r.me){
       S.me=r.me;U[r.me.uid]=r.me;
       if(r.me.avatar)AV[r.me.uid]={v:r.me.av,a:r.me.avatar};
-      paintAll();renderSide();blkLoad();boot();vcSchedule(true);privReset();
+      paintAll();renderSide();boot();vcSchedule(true);privReset();
     }else if(r.error&&r.error.code==="nosetup"){S.setupErr=true;renderMain()}
     else{toast(errText(r));S.timer=setTimeout(function(){if(S===st)start(user,prof)},5000)}
   });
@@ -4684,7 +4683,7 @@ function stop(){
   vcShutdown();
   if(S){clearTimeout(S.timer);clearTimeout(qt)}clearTimeout(rtm);clearTimeout(rqt);rbusy=false;
   if(R)stopRec(false);Object.keys(PL).forEach(function(k){if(PL[k].a)PL[k].a.pause()});PL={};
-  S=null;blkCache={};blkLoaded=false;blkBusy=false;closeViewer();clearInterval(trayIv);U={};
+  S=null;closeViewer();clearInterval(trayIv);U={};
   Object.keys(FILES).forEach(function(k){try{URL.revokeObjectURL(FILES[k])}catch(e){}});FILES={};
   closeMenu();closeOv();root.hidden=true;root.textContent="";document.title="MR Gram";
 }
@@ -4712,26 +4711,8 @@ Object.assign(IC,{
 });
 var vcBlkSeen={},blkFetched={};
 
-/* --- بلاک: همگام‌سازی با Supabase --- */
-var blkCache={},blkBusy=false,blkLoaded=false;
-function blkWin(){return blkCache}
-function blkLoad(){
-  if(!S||blkBusy)return Promise.resolve(false);
-  blkBusy=true;var st=S;
-  return call("mrg_block_list",{}).then(function(r){
-    if(S!==st)return false;
-    blkBusy=false;
-    if(!r.ok){if(r.error&&r.error.code==="nosetup")toast(VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase first.","شغّل mr-gram-block.sql في Supabase أولاً."));return false}
-    var w={};
-    (r.items||[]).forEach(function(x){
-      if(!x||!x.uid)return;
-      (w[x.uid]||(w[x.uid]=[])).push([new Date(x.blocked_at).getTime(),x.unblocked_at?new Date(x.unblocked_at).getTime():0]);
-    });
-    blkCache=w;blkLoaded=true;
-    if(S===st){blkChanged(null);if(!S.open&&S.setPage==="blocked")renderMain()}
-    return true;
-  }).catch(function(){if(S===st)blkBusy=false;return false});
-}
+/* --- بلاک --- */
+function blkWin(){var v=lsGet("blockwin",{});return(v&&typeof v==="object"&&!Array.isArray(v))?v:{}}
 function isBlocked(uid){
   if(!S||!uid||isRoom(uid))return false;
   var w=blkWin()[uid];return!!(w&&w.length&&w[w.length-1][1]===0);
@@ -4749,25 +4730,16 @@ function blkFilter(uid,arr){
 }
 function blockedList(){var w=blkWin();return Object.keys(w).filter(function(k){return isBlocked(k)})}
 function blockUser(uid){
-  if(!uid||uid===S.me.uid||isRoom(uid))return Promise.resolve(false);
-  if(isBlocked(uid))return Promise.resolve(true);
-  var st=S;
-  return call("mrg_block_add",{p_uid:uid}).then(function(r){
-    if(S!==st)return false;
-    if(!r.ok){toast(r.error&&r.error.code==="nosetup"?VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase.","شغّل mr-gram-block.sql في Supabase."):errText(r));return false}
-    var a=blkCache[uid]||[];a.push([Date.now(),0]);blkCache[uid]=a;blkLoaded=true;return true;
-  });
+  if(!uid||uid===S.me.uid||isRoom(uid))return false;
+  var w=blkWin(),a=w[uid]||[];
+  if(a.length&&a[a.length-1][1]===0)return true;
+  a.push([Date.now(),0]);w[uid]=a;return lsSet("blockwin",w);
 }
 function unblockUser(uid){
-  if(!uid)return Promise.resolve(false);
-  if(!isBlocked(uid))return Promise.resolve(true);
-  var st=S;
-  return call("mrg_block_remove",{p_uid:uid}).then(function(r){
-    if(S!==st)return false;
-    if(!r.ok){toast(r.error&&r.error.code==="nosetup"?VT("فایل mr-gram-block.sql را در Supabase اجرا کنید.","Run mr-gram-block.sql in Supabase.","شغّل mr-gram-block.sql في Supabase."):errText(r));return false}
-    var a=blkCache[uid]||[];if(a.length&&a[a.length-1][1]===0)a[a.length-1][1]=Date.now();
-    blkCache[uid]=a;blkChanged(uid);toast(VT("کاربر از حالت مسدود خارج شد.","User unblocked.","تم إلغاء حظر المستخدم."));return true;
-  });
+  var w=blkWin(),a=w[uid]||[];
+  if(!a.length||a[a.length-1][1]!==0)return;
+  a[a.length-1][1]=Date.now();w[uid]=a;
+  if(lsSet("blockwin",w)){blkChanged(uid);toast(VT("کاربر از حالت مسدود خارج شد.","User unblocked.","تم إلغاء حظر المستخدم."))}
 }
 function blkChanged(uid){
   if(!S)return;
@@ -4795,13 +4767,9 @@ function confirmBlock(uid){
       h("div",{class:"mo-acts",style:"padding:16px 0 0"},ok,h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn")))));
   document.body.appendChild(o);ovEl=o;
   ok.addEventListener("click",function(){
-    ok.disabled=true;
-    blockUser(uid).then(function(done){
-      ok.disabled=false;
-      if(!done)return;
-      closeOv();blkChanged(uid);
-      toast(VT("کاربر مسدود شد.","User blocked.","تم حظر المستخدم."));
-    });
+    if(!blockUser(uid))return;
+    closeOv();blkChanged(uid);
+    toast(VT("کاربر مسدود شد.","User blocked.","تم حظر المستخدم."));
   });
 }
 function blockPostRender(comp){
