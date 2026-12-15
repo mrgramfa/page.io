@@ -1310,22 +1310,35 @@ function toast(msg){
 
 /* ---------- ارتباط با سرور ---------- */
 var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false, mrgLastMainView=null;
-function call(fn,args){
+function call(fn,args,onProgress){
   var N=window.MRGNET;args=args||{};args.p_token=N.token();
-  return fetch(N.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:JSON.stringify(args)})
-  .then(function(res){
-    return res.json().catch(function(){return null}).then(function(d){
-      if(!res.ok||!d||typeof d!=="object"){
-        var miss=d&&(d.code==="PGRST202"||/Could not find the function/i.test(d.message||""));
-        return{ok:false,error:{code:miss?"nosetup":"srv"}};
-      }
-      if(d.ok===false&&d.error&&d.error.code==="unauth"&&!unauthOnce){
-        unauthOnce=true;
-        if(window.mrgramAuth)window.mrgramAuth.logout();
-      }
-      return d;
+  var body=JSON.stringify(args),url=N.url+"/rest/v1/rpc/"+fn;
+  function normalize(res,d){
+    if(!res||!res.ok||!d||typeof d!=="object"){
+      var miss=d&&(d.code==="PGRST202"||/Could not find the function/i.test(d.message||""));
+      return{ok:false,error:{code:miss?"nosetup":"srv"}};
+    }
+    if(d.ok===false&&d.error&&d.error.code==="unauth"&&!unauthOnce){
+      unauthOnce=true;
+      if(window.mrgramAuth)window.mrgramAuth.logout();
+    }
+    return d;
+  }
+  if(typeof onProgress==="function"){
+    return new Promise(function(resolve){
+      var x=new XMLHttpRequest();
+      x.open("POST",url,true);x.setRequestHeader("Content-Type","application/json");x.setRequestHeader("apikey",N.key);
+      x.upload.onprogress=function(e){if(e.lengthComputable)onProgress(Math.min(99,Math.round(e.loaded/e.total*100)))};
+      x.upload.onload=function(){onProgress(99)};
+      x.onload=function(){var d=null;try{d=JSON.parse(x.responseText)}catch(e){}resolve(normalize({ok:x.status>=200&&x.status<300},d))};
+      x.onerror=function(){resolve({ok:false,net:true,error:{code:"net"}})};
+      x.onabort=function(){resolve({ok:false,net:true,error:{code:"net"}})};
+      try{x.send(body)}catch(e){resolve({ok:false,net:true,error:{code:"net"}})}
     });
-  },function(){return{ok:false,net:true,error:{code:"net"}}});
+  }
+  return fetch(url,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:body})
+  .then(function(res){return res.json().catch(function(){return null}).then(function(d){return normalize(res,d)})},
+    function(){return{ok:false,net:true,error:{code:"net"}}});
 }
 function errText(r){
   if(r.net)return MRG.t("msgNet");
@@ -1787,9 +1800,20 @@ function send(){
   E.ta.value="";autosize();S.pf=null;S.reply=null;updateBar();renderMsgs(true);bumpChat(m);
   transmit(m);
 }
+function uploadProgressUI(m){
+  var box=h("div",{class:"mo-upload-progress",style:"position:fixed;z-index:100;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 14px;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 5px 28px #0003;border:1px solid var(--line,#8884)"});
+  var title=h("div",{style:"font-size:13px;margin-bottom:8px",text:MRG.lang()==="en"?"Uploading file…":MRG.lang()==="ar"?"جارٍ رفع الملف…":"در حال آپلود فایل…"});
+  var track=h("div",{style:"height:6px;border-radius:9px;background:var(--line,#8884);overflow:hidden"});
+  var fill=h("div",{style:"height:100%;width:0%;border-radius:9px;background:var(--brand);transition:width .12s"});
+  var pct=h("div",{style:"font-size:12px;color:var(--muted);margin-top:7px;text-align:end",text:"0%"});
+  track.appendChild(fill);box.appendChild(title);box.appendChild(track);box.appendChild(pct);document.body.appendChild(box);
+  return{update:function(n){fill.style.width=n+"%";pct.textContent=n+"%"},done:function(){box.remove()}};
+}
 function transmit(m){
   var p=m._p,st=S;m.state="sending";renderMsgs();
-  sendCall(m,p).then(function(r){
+  var up=p.file?uploadProgressUI(m):null;
+  sendCall(m,p,up?function(n){up.update(n)}:null).then(function(r){
+    if(up)up.done();
     if(S!==st)return;
     if(r.ok&&r.message){
       var sm=r.message;
@@ -2725,7 +2749,7 @@ function canPost(r){
 }
 function postSig(r){return(r.role||"")+JSON.stringify(r.perms||{})+JSON.stringify(r.ap||{})}
 function roomMod(key){var r=roomById(rid(key));return!!r&&has(r,"delete_msgs")}
-function gcall(fn,args){args=args||{};args.p_me=S.me.uid;return call(fn,args)}
+function gcall(fn,args,onProgress){args=args||{};args.p_me=S.me.uid;return call(fn,args,onProgress)}
 function gErr(r){
   if(r.error&&r.error.code==="nosetup"){S.noRooms=true;return T("gNoSetup")}
   return errText(r);
@@ -2999,10 +3023,10 @@ function bumpRoom(m,onlyIfLast){
   if(onlyIfLast&&(!r.last||r.last.id!==m.id))return;
   r.last=m;renderSide();
 }
-function sendCall(m,p){
-  if(isRoom(m.to))return gcall("mrg_g_send",{p_room:rid(m.to),p_body:p.body||"",p_reply:p.reply||null,p_file:p.file||null,p_thumb:p.thumb||null,p_voice:p.voice||null,p_id:m.id})
+function sendCall(m,p,onProgress){
+  if(isRoom(m.to))return gcall("mrg_g_send",{p_room:rid(m.to),p_body:p.body||"",p_reply:p.reply||null,p_file:p.file||null,p_thumb:p.thumb||null,p_voice:p.voice||null,p_id:m.id},onProgress)
     .then(function(r){if(r.ok&&r.message)normMsg(r.message,rid(m.to));return r});
-  return p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id}):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id});
+  return p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id},onProgress):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id},onProgress);
 }
 function decorateRoomMsg(b,m){
   var r=roomById(rid(m.to));
