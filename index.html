@@ -400,8 +400,8 @@ html[dir=ltr] .mo-back svg{transform:scaleX(-1)}html[dir=rtl] .mo-send svg{trans
 .mo-lb{position:fixed;inset:0;z-index:50;background:#000d;display:grid;place-items:center;padding:16px}
 .mo-lb img{max-width:100%;max-height:100%;border-radius:8px;object-fit:contain}
 .mo-form label{display:block;margin:10px 0 4px;color:var(--muted);font-size:13px}
-.mo-form input[type=text],.mo-form textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;height:42px}
-.mo-form textarea{height:auto;resize:none}.mo-rmv{cursor:pointer;font-size:13px}
+.mo-form input[type=text],.mo-form input[type=date],.mo-form textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;height:42px}
+.mo-form textarea{height:auto;resize:none}.mo-rmv{cursor:pointer;font-size:13px}.mo-form input[type=date]{font-family:inherit;text-align:start;min-width:0}.mo-form .mo-uh{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
 .empty .btn{display:inline-block}
 
 /* ===== استوری ===== */
@@ -1859,7 +1859,7 @@ function closeOv(){if(ovEl){ovEl.remove();ovEl=null}if(S)S.infoPaint=null}
 function showProfile(uid){
   if(isRoom(uid)){showRoomInfo(rid(uid));return}
   closeOv();closeMenu();
-  var mine=uid===S.me.uid,u=U[uid]||S.me;
+  var mine=uid===S.me.uid,u=U[uid]||(mine?S.me:{uid:uid,username:"",first:"",last:""});
   var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}});
   ovEl=o;document.body.appendChild(o);
   function paint(){
@@ -1872,7 +1872,8 @@ function showProfile(uid){
     var rows=h("div",{class:"mo-rows"},
       h("div",{class:"mo-r"},h("i",{text:"@"}),h("div",null,h("b",{dir:"ltr",text:u.username||"",style:"text-align:start"}),h("span",{text:MRG.t("username")}))),
       (privHides(uid,"profile")?null:h("div",{class:"mo-r"},h("i",{text:"ℹ"}),h("div",null,h("b",{text:u.bio||T("noBio")}),h("span",{text:T("bio")})))),
-      (u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
+      (u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null,
+      (u.birthday&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"\uD83C\uDF82"}),h("div",null,h("b",{text:fmtBirthday(u.birthday)}),h("span",{text:VT("تاریخ تولد","Birthday","تاريخ الميلاد")}))):null);
     var acts=h("div",{class:"mo-acts"});
     if(mine)acts.appendChild(h("button",{class:"btn",type:"button",onclick:editProfile},T("editProfile")));
     else{
@@ -1889,14 +1890,70 @@ function showProfile(uid){
   call("mrg_get_user",{p_uid:uid}).then(function(r){
     if(S!==st||ovEl!==o)return;
     if(r.ok&&r.user){mergeUser(r.user);if(mine)S.me=Object.assign(S.me,r.user);paint()}
+  }).then(function(){
+    if(S!==st||ovEl!==o)return;
+    /* بیو و تاریخ تولد مستقیم از جدول کاربران خوانده می‌شود (بعد از mrg_get_user تا چیزی را بازنویسی نکند) */
+    return extGet([uid]).then(function(ok){if(ok&&S===st&&ovEl===o)paint()});
+  });
+}
+/* ---------- افزونه‌ی پروفایل: تغییر نام‌کاربری، تاریخ تولد و بیوی دیگران (نیازمند mrg-profile-extra.sql) ---------- */
+function isoToday(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function fmtBirthday(b){
+  var p=String(b||"").split("-");if(p.length!==3)return String(b||"");
+  var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2],12));if(isNaN(d.getTime()))return String(b);
+  try{return new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(d)}catch(e){return String(b)}
+}
+function userRule(v){
+  v=String(v||"").trim();
+  if(!v)return MRG.t("userRequired");
+  if(v.length<3)return MRG.t("userMin");
+  if(v.length>20)return MRG.t("userMax");
+  if(!/^[A-Za-z][A-Za-z0-9_.]*$/.test(v))return MRG.t("userFormat");
+  if(/[._]{2}/.test(v)||/[._]$/.test(v))return MRG.t("userDouble");
+  return "";
+}
+function extErr(r){
+  if(r.net)return MRG.t("msgNet");
+  var c=r.error&&r.error.code;
+  if(c==="nosetup")return VT("برای تغییر نام کاربری و تاریخ تولد باید فایل mrg-profile-extra.sql یک‌بار در Supabase اجرا شود.","Changing your username or birthday needs mrg-profile-extra.sql to be run once in Supabase.","لتغيير اسم المستخدم وتاريخ الميلاد يجب تشغيل ملف mrg-profile-extra.sql مرة واحدة في Supabase.");
+  var m={taken:"srvTaken",user_required:"userRequired",user_min:"userMin",user_max:"userMax",user_format:"userFormat",user_double:"userDouble"}[c];
+  if(m)return MRG.t(m);
+  if(c==="bad_birthday")return VT("تاریخ تولد معتبر نیست.","The birthday isn't valid.","تاريخ الميلاد غير صالح.");
+  return errText(r);
+}
+/* بیو و تاریخ تولد کاربران را از سرور می‌گیرد و در U ادغام می‌کند؛ اگر خصوصیتِ «نمایش پروفایل» روی «هیچکس» باشد سرور چیزی نمی‌دهد */
+function extGet(uids){
+  var st=S;
+  uids=(uids||[]).filter(function(x,i,a){return x&&!isRoom(x)&&a.indexOf(x)===i}).slice(0,100);
+  if(!uids.length)return Promise.resolve(false);
+  return call("mrg_profile_ext_get",{p_uids:uids}).then(function(r){
+    if(S!==st||!r||!r.ok||!r.map)return false;
+    var any=false;
+    uids.forEach(function(id){
+      var m=r.map[id];if(!m||m.hidden)return;
+      var add={};
+      if(typeof m.bio==="string")add.bio=m.bio;
+      if(m.birthday!==undefined)add.birthday=m.birthday||"";
+      U[id]=Object.assign(U[id]||{uid:id},add);
+      if(id===S.me.uid)Object.assign(S.me,add);
+      any=true;
+    });
+    return any;
   });
 }
 function editProfile(){
   closeOv();
-  var u=S.me,avatarData=null,changed=false;
+  var u=S.me,avatarData=null,changed=false,touched={b:false,bio:false},tIso=isoToday();
   var fn=h("input",{type:"text",maxlength:"25",value:u.first||"",dir:"auto"});
   var ln=h("input",{type:"text",maxlength:"25",value:u.last||"",dir:"auto"});
+  var un=h("input",{type:"text",maxlength:"20",value:u.username||"",dir:"ltr"});
+  un.setAttribute("autocapitalize","off");un.setAttribute("autocomplete","off");un.setAttribute("spellcheck","false");
+  var uh=h("div",{class:"mo-uh",text:MRG.t("usernameHint")});
   var bio=h("textarea",{maxlength:"140",rows:"3",placeholder:T("bioPh"),dir:"auto"});bio.value=u.bio||"";
+  bio.addEventListener("input",function(){touched.bio=true});
+  var bd=h("input",{type:"date",min:"1900-01-01",max:tIso});bd.value=u.birthday||"";
+  bd.addEventListener("input",function(){touched.b=true});
+  var bdClr=h("a",{class:"ag-link mo-rmv",role:"button",tabindex:"0",onclick:function(){bd.value="";touched.b=true}},VT("پاک کردن تاریخ تولد","Clear birthday","مسح تاريخ الميلاد"));
   var err=h("div",{class:"field-error",role:"alert"});
   var pv=avatar(u.uid,96);pv.style.margin="0 auto";pv.style.cursor="pointer";
   var fi=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp,image/gif",hidden:true,onchange:function(){
@@ -1911,20 +1968,48 @@ function editProfile(){
   var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},
     h("div",{class:"mo-card mo-form",role:"dialog","aria-modal":"true",style:"padding:20px"},
       h("div",{style:"text-align:center"},pv,h("div",{style:"margin:6px 0 4px"},rm)),fi,
-      h("label",{text:MRG.t("firstName")}),fn,h("label",{text:MRG.t("lastName")}),ln,h("label",{text:T("bio")}),bio,err,
+      h("label",{text:MRG.t("firstName")}),fn,h("label",{text:MRG.t("lastName")}),ln,
+      h("label",{text:MRG.t("username")}),un,uh,
+      h("label",{text:T("bio")}),bio,
+      h("label",{text:VT("تاریخ تولد (اختیاری)","Birthday (optional)","تاريخ الميلاد (اختياري)")}),bd,h("div",{style:"margin-top:6px"},bdClr),
+      err,
       h("div",{class:"mo-acts",style:"padding:14px 0 0"},saveB,cancelB)));
   document.body.appendChild(o);ovEl=o;fn.focus();
+  /* تاریخ تولد و بیوی ذخیره‌شده را از سرور بگیر و اگر کاربر هنوز دست نزده، پر کن */
+  var st0=S;
+  extGet([u.uid]).then(function(){
+    if(S!==st0||ovEl!==o)return;
+    if(!touched.b)bd.value=S.me.birthday||"";
+    if(!touched.bio&&!bio.value)bio.value=S.me.bio||"";
+  });
   saveB.addEventListener("click",function(){
     var f=MRG.cleanName(fn.value),l=MRG.cleanName(ln.value);
     if(!f){err.textContent=MRG.t("errFirst");return}
-    saveB.disabled=true;var st=S;
-    call("mrg_update_profile",{p_first:f,p_last:l,p_bio:bio.value.trim(),p_avatar:changed?avatarData:null,p_set_avatar:changed}).then(function(r){
+    var nu=un.value.trim(),oldU=S.me.username||"",ue=userRule(nu);
+    if(ue){err.textContent=ue;un.focus();return}
+    var nb=bd.value||"",oldB=S.me.birthday||"";
+    if(nb&&(nb<"1900-01-01"||nb>tIso)){err.textContent=extErr({error:{code:"bad_birthday"}});return}
+    var uCh=nu!==oldU,bCh=nb!==oldB;
+    err.textContent="";saveB.disabled=true;var st=S;
+    var pre=(uCh||bCh)?call("mrg_profile_ext_set",{p_username:uCh?nu:null,p_birthday:nb,p_set_birthday:bCh}):Promise.resolve({ok:true});
+    pre.then(function(x){
       if(S!==st)return;
-      saveB.disabled=false;
-      if(!r.ok){err.textContent=errText(r);return}
-      var me=r.me;S.me=me;mergeUser(me);AV[me.uid]={v:me.av,a:me.avatar||""};saveAv();
-      MRG.saveProfile(me.uid,{firstName:me.first,lastName:me.last,avatar:me.avatar||""});
-      closeOv();paintAll();renderSide();updateHead();paintSettings();toast(T("saved"));
+      if(!x.ok){saveB.disabled=false;err.textContent=extErr(x);return}
+      if(uCh){S.me.username=x.username||nu}
+      if(bCh){S.me.birthday=x.birthday!==undefined?(x.birthday||""):nb}
+      return call("mrg_update_profile",{p_first:f,p_last:l,p_bio:bio.value.trim(),p_avatar:changed?avatarData:null,p_set_avatar:changed}).then(function(r){
+        if(S!==st)return;
+        saveB.disabled=false;
+        if(!r.ok){
+          err.textContent=errText(r);
+          if(uCh||bCh){mergeUser({uid:S.me.uid,username:S.me.username,birthday:S.me.birthday});paintSettings()}
+          return;
+        }
+        var me=r.me;me.username=S.me.username||me.username;me.birthday=S.me.birthday||"";
+        S.me=me;mergeUser(me);AV[me.uid]={v:me.av,a:me.avatar||""};saveAv();
+        MRG.saveProfile(me.uid,{firstName:me.first,lastName:me.last,avatar:me.avatar||""});
+        closeOv();paintAll();renderSide();updateHead();paintSettings();toast(T("saved"));
+      });
     });
   });
 }
@@ -4947,6 +5032,9 @@ function refreshMe(){
   call("mrg_get_user",{p_uid:S.me.uid}).then(function(r){
     if(S!==st)return;
     if(r.ok&&r.user){mergeUser(r.user);S.me=Object.assign(S.me,r.user);paintSettings()}
+  }).then(function(){
+    if(S!==st)return;
+    return extGet([S.me.uid]).then(function(ok){if(ok&&S===st)paintSettings()});
   });
 }
 function openSetPage(p){
@@ -5159,7 +5247,7 @@ function privacyBody(){
       segRow("stEye","#60a5fa","#2563eb",VT("آخرین بازدید و آنلاین بودن","Last seen & online","آخر ظهور والاتصال"),
         VT("اگر «هیچکس» باشد، دیگران به‌جای زمان دقیق فقط «آخرین بازدید اخیراً» را می‌بینند.","If set to Nobody, others only see “last seen recently” instead of the exact time.","عند اختيار «لا أحد» يرى الآخرون «آخر ظهور مؤخراً» بدل الوقت الدقيق."),"seen"),
       segRow("stUser","#34d399","#059669",VT("نمایش پروفایل","Profile","عرض الملف الشخصي"),
-        VT("عکس پروفایل، بیو و تاریخ عضویت. نام و نام‌کاربری برای پیدا شدن همچنان دیده می‌شود.","Profile photo, bio and join date. Your name and username stay visible so people can find you.","الصورة والنبذة وتاريخ الانضمام. يبقى الاسم واسم المستخدم ظاهرين ليتمكن الناس من إيجادك."),"profile"),
+        VT("عکس پروفایل، بیو، تاریخ تولد و تاریخ عضویت. نام و نام‌کاربری برای پیدا شدن همچنان دیده می‌شود.","Profile photo, bio, birthday and join date. Your name and username stay visible so people can find you.","الصورة والنبذة وتاريخ الميلاد وتاريخ الانضمام. يبقى الاسم واسم المستخدم ظاهرين ليتمكن الناس من إيجادك."),"profile"),
       segRow("stAddU","#a78bfa","#7c3aed",VT("افزودن به گروه و کانال","Adding me to groups & channels","إضافتي إلى المجموعات والقنوات"),
         VT("اگر «هیچکس» باشد، کسی نمی‌تواند شما را مستقیم به گروه یا کانال اضافه کند؛ با لینک دعوت خودتان می‌توانید بپیوندید.","If set to Nobody, no one can add you directly; you can still join with an invite link.","عند اختيار «لا أحد» لا يمكن لأحد إضافتك مباشرة؛ ويمكنك الانضمام برابط دعوة."),"join")
     ]),
@@ -5450,91 +5538,3 @@ html[dir=rtl] .mrg-chev svg{transform:scaleX(-1)}
 .mrg-sp-body{flex:1;min-height:0;overflow-y:auto;padding:8px 0 28px}
 .mrg-sp-in{max-width:780px;margin:0 auto}
 .mrg-hint{padding:14px 20px 0;color:var(--muted);font-size:13px;line-height:1.8}
-.mrg-thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:4px 16px}
-.mrg-th{position:relative;width:auto;height:auto;opacity:1;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:20px;border:2px solid transparent;background:color-mix(in srgb,var(--hover) 60%,transparent);text-align:center;transition:border-color .2s,background .2s,transform .3s cubic-bezier(.2,.9,.25,1.25)}
-.mrg-th:hover{background:color-mix(in srgb,var(--hover) 90%,transparent);transform:translateY(-2px)}
-.mrg-th:active{transform:scale(.97)}
-.mrg-th.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}
-.mrg-th-pv{position:relative;height:92px;border-radius:14px;border:1px solid;overflow:hidden}
-.mrg-th-pv i{position:absolute;display:block}
-.pv-h{inset-inline:0;top:0;height:16px;opacity:.9}
-.pv-a{top:24px;inset-inline-start:8px;width:54%;height:17px;border-radius:10px 10px 10px 3px;border:1px solid}
-.pv-b{top:47px;inset-inline-end:8px;width:48%;height:17px;border-radius:10px 10px 3px 10px}
-.pv-c{top:70px;inset-inline-start:8px;width:34%;height:15px;border-radius:10px 10px 10px 3px;border:1px solid}
-.pv-e{position:absolute;top:0;inset-inline-end:5px;font-size:11px;line-height:16px}
-.mrg-th-n{font-size:13px;font-weight:600;padding-bottom:2px}
-.mrg-th-ck{position:absolute;top:14px;inset-inline-end:14px;width:22px;height:22px;border-radius:50%;background:var(--brand);color:var(--on);display:none;place-items:center;box-shadow:0 2px 8px #0004}
-.mrg-th-ck svg{width:14px;height:14px;stroke-width:3}
-.mrg-th.on .mrg-th-ck{display:grid}
-.mrg-th.on .pv-e{display:none}
-
-/* ===== تم‌های اضافه (data-skin) ===== */
-:root[data-skin] .item.on{background:linear-gradient(120deg,var(--g1),var(--g2));box-shadow:0 10px 24px color-mix(in srgb,var(--g1) 40%,transparent)}
-:root[data-skin] .b.me{--on:var(--g1);background:linear-gradient(135deg,var(--g1),var(--g2))}
-:root[data-skin] .ib.send,:root[data-skin] .mo-fab,:root[data-skin] .btn:not(.g):not(.mo-danger),:root[data-skin] .ag-submit{background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 8px 22px color-mix(in srgb,var(--g1) 40%,transparent)}
-:root[data-skin] .ag-hero{background:linear-gradient(130deg,var(--g1),var(--g2),var(--a2),var(--g1));background-size:300% 300%}
-:root[data-skin] .mrg-name{--n1:var(--g1);--n2:var(--brand);--n3:var(--g2)}
-@media(min-width:761px){:root[data-skin] .sidebar,:root[data-skin] .main{box-shadow:0 20px 60px color-mix(in srgb,var(--g1) 18%,transparent),inset 0 0 0 1px #ffffff22}}
-
-/* زمستانی ❄ */
-:root[data-skin=winter]{--bg:#e6f2fb;--panel:#fff;--line:#cfe2f1;--ink:#12263f;--muted:#5b7490;--brand:#2a78c8;--on:#fff;--hover:#e1eefa;--mine:#d3e8fb;--a1:#9fd3ff;--a2:#d6ecff;--a3:#b9e3ff;--g1:#2a78c8;--g2:#4fa6ec;--flake:#fff;--ring:#a9cdea}
-:root[data-skin=winternight]{--bg:#09131f;--panel:#111e33;--line:#22344f;--ink:#e8f1ff;--muted:#8ea6c4;--brand:#6cb8ff;--on:#04121f;--hover:#1a2b46;--mine:#1f4a7a;--a1:#1c4f8f;--a2:#33308f;--a3:#0e6a8a;--g1:#2f6fd0;--g2:#4f8cf0;--flake:#fff;--ring:#ffffff00}
-/* پاییزی 🍂 */
-:root[data-skin=autumn]{--bg:#fbf0e3;--panel:#fffaf4;--line:#ecd9c3;--ink:#3b2412;--muted:#8a6a4f;--brand:#c4561f;--on:#fff;--hover:#f7e8d6;--mine:#f6dcc0;--a1:#ffb36b;--a2:#ff8a5b;--a3:#e8c36a;--g1:#c4561f;--g2:#e58a2f}
-/* غروب 🌇 */
-:root[data-skin=sunset]{--bg:#1b0f26;--panel:#271535;--line:#3d2450;--ink:#fdeee6;--muted:#c3a0b8;--brand:#ff8a5c;--on:#2a0f10;--hover:#331c44;--mine:#5a2a55;--a1:#7a2a8a;--a2:#d9463b;--a3:#e89a2f;--g1:#d9463b;--g2:#b8399a}
-/* جنگل 🌲 */
-:root[data-skin=forest]{--bg:#0b1a14;--panel:#12261d;--line:#1f3a2d;--ink:#e6f5ec;--muted:#8fb3a0;--brand:#4cc38a;--on:#04150d;--hover:#1a3226;--mine:#1f5a3f;--a1:#1f7a4a;--a2:#6f8a1f;--a3:#0e6a5a;--g1:#17824f;--g2:#2fb376}
-/* اقیانوس 🌊 */
-:root[data-skin=ocean]{--bg:#e2f5f8;--panel:#fff;--line:#c5e4e8;--ink:#0d2e36;--muted:#4f7d87;--brand:#0e8aa3;--on:#fff;--hover:#ddf1f4;--mine:#c8ecf1;--a1:#7fdcea;--a2:#8fb8ff;--a3:#5fe0c0;--g1:#0a7d95;--g2:#1fb3b8}
-/* شکوفه 🌸 */
-:root[data-skin=sakura]{--bg:#fdeef3;--panel:#fff9fb;--line:#f3d3de;--ink:#3d1f2b;--muted:#8f6475;--brand:#d6457a;--on:#fff;--hover:#fbe3ec;--mine:#fad2e0;--a1:#ffb3cd;--a2:#ffd1a8;--a3:#e0b3ff;--g1:#d6457a;--g2:#f0709a}
-/* نیمه‌شب ⚫ */
-:root[data-skin=midnight]{--bg:#000;--panel:#0b0b10;--line:#1f1f2b;--ink:#f2f2f7;--muted:#8d8da3;--brand:#9d8cff;--on:#0a0620;--hover:#16161f;--mine:#3a2fa8;--a1:#1d1658;--a2:#4a1850;--a3:#0b3b45;--g1:#5b4cf0;--g2:#8a5cf5}
-
-/* برف‌ریزان برای تم‌های زمستانی */
-:root[data-skin^="winter"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background-image:radial-gradient(circle,var(--flake) 0 1.6px,var(--ring) 2.3px,transparent 3px),radial-gradient(circle,var(--flake) 0 1.2px,var(--ring) 1.9px,transparent 2.5px),radial-gradient(circle,var(--flake) 0 2.3px,var(--ring) 3px,transparent 3.8px);
- background-size:140px 160px,90px 110px,210px 230px;background-position:0 0,40px 60px,90px 20px;
- animation:mrg-snow 16s linear infinite}
-@keyframes mrg-snow{to{background-position:140px 160px,130px 170px,300px 250px}}
-:root[data-skin^="winter"] .sidebar{background:color-mix(in srgb,var(--panel) 78%,transparent)}
-:root[data-skin^="winter"] .main{background:color-mix(in srgb,var(--panel) 40%,transparent)}
-</style>
-<script>
-(function(){
-var x=innerWidth/2,y=innerHeight/2,calm=matchMedia("(prefers-reduced-motion:reduce)");
-document.addEventListener("pointerdown",function(e){
-  x=e.clientX;y=e.clientY;
-  if(calm.matches||!e.target.closest(".item,.btn,.ib,.menu button,.ag-submit,.mo-fab"))return;
-  var d=document.createElement("span");d.className="mrg-rip";d.style.left=x+"px";d.style.top=y+"px";
-  document.body.appendChild(d);setTimeout(function(){d.remove()},650);
-},true);
-var THEMES={
-  light:{m:"light",s:"",e:"☀️",fa:"روشن",en:"Light",ar:"فاتح",p:["#ecebfb","#ffffff","#5b4cf0","#a43fd6","#e0ddf5","#1d1a3f"]},
-  dark:{m:"dark",s:"",e:"🌙",fa:"تیره",en:"Dark",ar:"داكن",p:["#0f0d26","#1a1738","#5b4cf0","#a43fd6","#2e2a58","#efedff"]},
-  winter:{m:"light",s:"winter",e:"❄️",fa:"زمستانی",en:"Winter",ar:"شتوي",p:["#e6f2fb","#ffffff","#2a78c8","#4fa6ec","#cfe2f1","#12263f"]},
-  winternight:{m:"dark",s:"winternight",e:"🌨️",fa:"شب زمستانی",en:"Winter night",ar:"ليلة شتوية",p:["#09131f","#111e33","#2f6fd0","#4f8cf0","#22344f","#e8f1ff"]},
-  autumn:{m:"light",s:"autumn",e:"🍂",fa:"پاییزی",en:"Autumn",ar:"خريفي",p:["#fbf0e3","#fffaf4","#c4561f","#e58a2f","#ecd9c3","#3b2412"]},
-  sunset:{m:"dark",s:"sunset",e:"🌇",fa:"غروب",en:"Sunset",ar:"غروب",p:["#1b0f26","#271535","#d9463b","#b8399a","#3d2450","#fdeee6"]},
-  forest:{m:"dark",s:"forest",e:"🌲",fa:"جنگل",en:"Forest",ar:"غابة",p:["#0b1a14","#12261d","#17824f","#2fb376","#1f3a2d","#e6f5ec"]},
-  ocean:{m:"light",s:"ocean",e:"🌊",fa:"اقیانوس",en:"Ocean",ar:"محيط",p:["#e2f5f8","#ffffff","#0a7d95","#1fb3b8","#c5e4e8","#0d2e36"]},
-  sakura:{m:"light",s:"sakura",e:"🌸",fa:"شکوفه",en:"Blossom",ar:"أزهار",p:["#fdeef3","#fff9fb","#d6457a","#f0709a","#f3d3de","#3d1f2b"]},
-  midnight:{m:"dark",s:"midnight",e:"🌌",fa:"نیمه‌شب",en:"Midnight",ar:"منتصف الليل",p:["#000000","#0b0b10","#5b4cf0","#8a5cf5","#1f1f2b","#f2f2f7"]}
-};
-window.mrgThemes=THEMES;
-window.mrgTheme=function(n){
-  var id=THEMES[n]?n:"light",t=THEMES[id];
-  window.mrgThemeCur=id;
-  try{localStorage.setItem("mrgram-theme",t.m);localStorage.setItem("mrgram-skin",t.s)}catch(e){}
-  var h=document.documentElement,set=function(){h.dataset.theme=t.m;if(t.s)h.dataset.skin=t.s;else delete h.dataset.skin};
-  if(!document.startViewTransition||calm.matches)return set();
-  var r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-  document.startViewTransition(set).ready.then(function(){
-    h.animate({clipPath:["circle(0 at "+x+"px "+y+"px)","circle("+r+"px at "+x+"px "+y+"px)"]},{duration:750,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"});
-  }).catch(function(){});
-};
-})();
-</script>
-</body>
-</html>
