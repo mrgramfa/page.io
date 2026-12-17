@@ -1310,35 +1310,22 @@ function toast(msg){
 
 /* ---------- ارتباط با سرور ---------- */
 var S=null,E={},U={},AV={},FILES={},avq={},avt=null,loc=0,unauthOnce=false, mrgLastMainView=null;
-function call(fn,args,onProgress){
+function call(fn,args){
   var N=window.MRGNET;args=args||{};args.p_token=N.token();
-  var body=JSON.stringify(args),url=N.url+"/rest/v1/rpc/"+fn;
-  function normalize(res,d){
-    if(!res||!res.ok||!d||typeof d!=="object"){
-      var miss=d&&(d.code==="PGRST202"||/Could not find the function/i.test(d.message||""));
-      return{ok:false,error:{code:miss?"nosetup":"srv"}};
-    }
-    if(d.ok===false&&d.error&&d.error.code==="unauth"&&!unauthOnce){
-      unauthOnce=true;
-      if(window.mrgramAuth)window.mrgramAuth.logout();
-    }
-    return d;
-  }
-  if(typeof onProgress==="function"){
-    return new Promise(function(resolve){
-      var x=new XMLHttpRequest();
-      x.open("POST",url,true);x.setRequestHeader("Content-Type","application/json");x.setRequestHeader("apikey",N.key);
-      x.upload.onprogress=function(e){if(e.lengthComputable)onProgress(Math.min(99,Math.round(e.loaded/e.total*100)))};
-      x.upload.onload=function(){onProgress(99)};
-      x.onload=function(){var d=null;try{d=JSON.parse(x.responseText)}catch(e){}resolve(normalize({ok:x.status>=200&&x.status<300},d))};
-      x.onerror=function(){resolve({ok:false,net:true,error:{code:"net"}})};
-      x.onabort=function(){resolve({ok:false,net:true,error:{code:"net"}})};
-      try{x.send(body)}catch(e){resolve({ok:false,net:true,error:{code:"net"}})}
+  return fetch(N.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:JSON.stringify(args)})
+  .then(function(res){
+    return res.json().catch(function(){return null}).then(function(d){
+      if(!res.ok||!d||typeof d!=="object"){
+        var miss=d&&(d.code==="PGRST202"||/Could not find the function/i.test(d.message||""));
+        return{ok:false,error:{code:miss?"nosetup":"srv"}};
+      }
+      if(d.ok===false&&d.error&&d.error.code==="unauth"&&!unauthOnce){
+        unauthOnce=true;
+        if(window.mrgramAuth)window.mrgramAuth.logout();
+      }
+      return d;
     });
-  }
-  return fetch(url,{method:"POST",headers:{"Content-Type":"application/json",apikey:N.key},body:body})
-  .then(function(res){return res.json().catch(function(){return null}).then(function(d){return normalize(res,d)})},
-    function(){return{ok:false,net:true,error:{code:"net"}}});
+  },function(){return{ok:false,net:true,error:{code:"net"}}});
 }
 function errText(r){
   if(r.net)return MRG.t("msgNet");
@@ -1800,20 +1787,9 @@ function send(){
   E.ta.value="";autosize();S.pf=null;S.reply=null;updateBar();renderMsgs(true);bumpChat(m);
   transmit(m);
 }
-function uploadProgressUI(m){
-  var box=h("div",{class:"mo-upload-progress",style:"position:fixed;z-index:100;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:420px;margin:auto;padding:12px 14px;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 5px 28px #0003;border:1px solid var(--line,#8884)"});
-  var title=h("div",{style:"font-size:13px;margin-bottom:8px",text:MRG.lang()==="en"?"Uploading file…":MRG.lang()==="ar"?"جارٍ رفع الملف…":"در حال آپلود فایل…"});
-  var track=h("div",{style:"height:6px;border-radius:9px;background:var(--line,#8884);overflow:hidden"});
-  var fill=h("div",{style:"height:100%;width:0%;border-radius:9px;background:var(--brand);transition:width .12s"});
-  var pct=h("div",{style:"font-size:12px;color:var(--muted);margin-top:7px;text-align:end",text:"0%"});
-  track.appendChild(fill);box.appendChild(title);box.appendChild(track);box.appendChild(pct);document.body.appendChild(box);
-  return{update:function(n){fill.style.width=n+"%";pct.textContent=n+"%"},done:function(){box.remove()}};
-}
 function transmit(m){
   var p=m._p,st=S;m.state="sending";renderMsgs();
-  var up=p.file?uploadProgressUI(m):null;
-  sendCall(m,p,up?function(n){up.update(n)}:null).then(function(r){
-    if(up)up.done();
+  sendCall(m,p).then(function(r){
     if(S!==st)return;
     if(r.ok&&r.message){
       var sm=r.message;
@@ -1879,220 +1855,6 @@ function openImage(m){
 
 /* ---------- پروفایل ---------- */
 var ovEl=null;
-function todayISO(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
-/* ---------- انتخاب‌گر تاریخ تولد (شمسی / میلادی) ---------- */
-var DJ=(function(){
-  function div(a,b){return ~~(a/b)}
-  function mod(a,b){return a-~~(a/b)*b}
-  var B=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
-  function cal(jy){
-    var bl=B.length,gy=jy+621,lj=-14,jp=B[0],jm,jump=0,leap,lg,march,n,i;
-    for(i=1;i<bl;i++){jm=B[i];jump=jm-jp;if(jy<jm)break;lj+=div(jump,33)*8+div(mod(jump,33),4);jp=jm}
-    n=jy-jp;lj+=div(n,33)*8+div(mod(n,33)+3,4);
-    if(mod(jump,33)===4&&jump-n===4)lj+=1;
-    lg=div(gy,4)-div((div(gy,100)+1)*3,4)-150;march=20+lj-lg;
-    if(jump-n<6)n=n-jump+div(jump+4,33)*33;
-    leap=mod(mod(n+1,33)-1,4);if(leap===-1)leap=4;
-    return{leap:leap,gy:gy,march:march};
-  }
-  function g2d(gy,gm,gd){var d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;return d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752}
-  function d2g(n){var j=4*n+139361631;j+=div(div(4*n+183187720,146097)*3,4)*4-3908;var i=div(mod(j,1461),4)*5+308,gd=div(mod(i,153),5)+1,gm=mod(div(i,153),12)+1;return{gy:div(j,1461)-100100+div(8-gm,6),gm:gm,gd:gd}}
-  function j2d(jy,jm,jd){var r=cal(jy);return g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1}
-  function d2j(n){var gy=d2g(n).gy,jy=gy-621,r=cal(jy),k=n-g2d(gy,3,r.march);
-    if(k>=0){if(k<=185)return{jy:jy,jm:1+div(k,31),jd:mod(k,31)+1};k-=186}else{jy-=1;k+=179;if(r.leap===1)k+=1}
-    return{jy:jy,jm:7+div(k,30),jd:mod(k,30)+1}}
-  return{
-    toJ:function(y,m,d){return d2j(g2d(y,m,d))},
-    toG:function(y,m,d){return d2g(j2d(y,m,d))},
-    len:function(y,m){return m<=6?31:m<=11?30:(cal(y).leap===0?30:29)}
-  };
-})();
-var JMN={fa:["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"],
-  en:["Farvardin","Ordibehesht","Khordad","Tir","Mordad","Shahrivar","Mehr","Aban","Azar","Dey","Bahman","Esfand"]};
-function calPref(){var c="";try{c=localStorage.getItem("mrgram-cal")||""}catch(e){}return c==="g"||c==="j"?c:(MRG.lang()==="fa"?"j":"g")}
-function setCalPref(c){try{localStorage.setItem("mrgram-cal",c)}catch(e){}}
-function pad2(n){return(n<10?"0":"")+n}
-function isoOf(g){return g.gy+"-"+pad2(g.gm)+"-"+pad2(g.gd)}
-function parseISO(v){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||"");return m?{gy:+m[1],gm:+m[2],gd:+m[3]}:null}
-function toCal(g,c){if(c==="j"){var j=DJ.toJ(g.gy,g.gm,g.gd);return{y:j.jy,m:j.jm,d:j.jd}}return{y:g.gy,m:g.gm,d:g.gd}}
-function fromCal(y,m,d,c){return c==="j"?DJ.toG(y,m,d):{gy:y,gm:m,gd:d}}
-function calLen(c,y,m){return c==="j"?DJ.len(y,m):new Date(Date.UTC(y,m,0)).getUTCDate()}
-function nf(n){try{return new Intl.NumberFormat(MRG.loc(),{useGrouping:false}).format(n)}catch(e){return String(n)}}
-function monthName(c,m){
-  if(c==="j")return(JMN[MRG.lang()]||JMN.fa)[m-1];
-  try{return new Intl.DateTimeFormat(MRG.loc()+"-u-ca-gregory",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2001,m-1,1)))}catch(e){return String(m)}
-}
-function dowLabels(start){
-  var f=null,o=[];
-  try{f=new Intl.DateTimeFormat(MRG.loc(),{weekday:"narrow",timeZone:"UTC"})}catch(e){}
-  for(var i=0;i<7;i++)o.push(f?f.format(new Date(Date.UTC(2023,0,1+(start+i)%7))):"");
-  return o;
-}
-function fmtBirthC(v,c){
-  var g=parseISO(v);if(!g)return v||"";
-  try{return new Intl.DateTimeFormat(MRG.loc()+"-u-ca-"+(c==="j"?"persian":"gregory"),{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(g.gy,g.gm-1,g.gd)))}catch(e){return v}
-}
-function fmtBirth(v){return fmtBirthC(v,calPref())}
-var DPI={
-  cal:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
-  x:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>',
-  l:'<svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>',
-  r:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
-  dn:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'
-};
-var dpEl=null,dpKey=null;
-function closeDP(){
-  if(dpEl){dpEl.remove();dpEl=null}
-  if(dpKey){document.removeEventListener("keydown",dpKey,true);dpKey=null}
-}
-function dpIcon(cls,svg){var s=h("span",{class:cls,"aria-hidden":"true"});s.innerHTML=svg;return s}
-function openDatePicker(cur,onPick,onClear,onClose){
-  closeDP();
-  var minI="1900-01-01",maxI=todayISO(),selG=parseISO(cur),cal=calPref(),st={view:"days",y:0,m:1};
-  function range(){return[toCal(parseISO(minI),cal).y,toCal(parseISO(maxI),cal).y]}
-  function monthOk(y,m){return isoOf(fromCal(y,m,1,cal))<=maxI&&isoOf(fromCal(y,m,calLen(cal,y,m),cal))>=minI}
-  function dayOk(y,m,d){var i=isoOf(fromCal(y,m,d,cal));return i>=minI&&i<=maxI}
-  function focusOn(g){var x=toCal(g,cal);st.y=x.y;st.m=x.m}
-  if(selG)focusOn(selG);else{st.view="years";st.y=range()[1]-25;st.m=1}
-  function done(iso){closeDP();if(iso!=null)onPick(iso);if(onClose)onClose()}
-  function dismiss(){closeDP();if(onClose)onClose()}
-
-  var segJ=h("button",{type:"button",role:"tab",onclick:function(){setCal("j")}},VT("شمسی","Jalali","شمسي")),
-      segG=h("button",{type:"button",role:"tab",onclick:function(){setCal("g")}},VT("میلادی","Gregorian","ميلادي")),
-      prev=h("button",{type:"button",class:"dp-nav","aria-label":VT("قبلی","Previous","السابق"),onclick:function(){step(-1)}}),
-      next=h("button",{type:"button",class:"dp-nav","aria-label":VT("بعدی","Next","التالي"),onclick:function(){step(1)}}),
-      title=h("button",{type:"button",class:"dp-title",onclick:function(){st.view=st.view==="years"?"days":"years";render()}}),
-      body=h("div",{class:"dp-body"});
-  prev.innerHTML=DPI.l;next.innerHTML=DPI.r;
-  var foot=h("div",{class:"dp-foot"});
-  if(selG)foot.appendChild(h("button",{type:"button",class:"btn g",onclick:function(){closeDP();onClear();if(onClose)onClose()}},VT("پاک کردن","Clear","مسح")));
-  foot.appendChild(h("button",{type:"button",class:"btn g",onclick:dismiss},MRG.t("cancelBtn")));
-
-  function canStep(dir){
-    var r=range();
-    if(st.view==="days"){var m=st.m+dir,y=st.y;if(m<1){m=12;y--}else if(m>12){m=1;y++}return y>=r[0]&&y<=r[1]&&monthOk(y,m)}
-    if(st.view==="months"){var y2=st.y+dir;return y2>=r[0]&&y2<=r[1]}
-    return false;
-  }
-  function step(dir){
-    if(!canStep(dir))return;
-    if(st.view==="days"){st.m+=dir;if(st.m<1){st.m=12;st.y--}else if(st.m>12){st.m=1;st.y++}}else st.y+=dir;
-    render();
-  }
-  function setCal(c){
-    if(c===cal)return;
-    var anchor=selG;
-    if(!anchor){try{anchor=fromCal(st.y,st.view==="years"?1:st.m,1,cal)}catch(e){anchor=parseISO(maxI)}}
-    cal=c;setCalPref(c);
-    try{focusOn(anchor)}catch(e){focusOn(parseISO(maxI))}
-    render();
-  }
-  function render(){
-    segJ.className=cal==="j"?"on":"";segG.className=cal==="g"?"on":"";
-    segJ.setAttribute("aria-selected",cal==="j");segG.setAttribute("aria-selected",cal==="g");
-    var selC=selG?toCal(selG,cal):null,tc=toCal(parseISO(maxI),cal),view=h("div",{class:"dp-view"});
-    title.textContent="";
-    if(st.view==="days"){
-      title.appendChild(h("span",{text:monthName(cal,st.m)+" "+nf(st.y)}));title.appendChild(dpIcon("dp-chev",DPI.dn));
-      var n=calLen(cal,st.y,st.m),g1=fromCal(st.y,st.m,1,cal),
-          start=(cal==="j"||MRG.lang()!=="en")?6:0,
-          lead=(new Date(Date.UTC(g1.gy,g1.gm-1,g1.gd)).getUTCDay()-start+7)%7,
-          grid=h("div",{class:"dp-grid",role:"grid"});
-      dowLabels(start).forEach(function(l){grid.appendChild(h("span",{class:"dp-w",text:l}))});
-      for(var i=0;i<lead;i++)grid.appendChild(h("span"));
-      for(var d=1;d<=n;d++)(function(d){
-        var ok=dayOk(st.y,st.m,d),iso=isoOf(fromCal(st.y,st.m,d,cal)),
-            on=selC&&selC.y===st.y&&selC.m===st.m&&selC.d===d,
-            td=tc.y===st.y&&tc.m===st.m&&tc.d===d;
-        grid.appendChild(h("button",{type:"button",class:"dp-d"+(on?" on":"")+(td?" td":""),text:nf(d),disabled:!ok,
-          "aria-label":fmtBirthC(iso,cal),"aria-pressed":on?"true":null,onclick:function(){done(iso)}}));
-      })(d);
-      view.appendChild(grid);
-    }else if(st.view==="months"){
-      title.appendChild(h("span",{text:nf(st.y)}));title.appendChild(dpIcon("dp-chev",DPI.dn));
-      var mg=h("div",{class:"dp-months"});
-      for(var m=1;m<=12;m++)(function(m){
-        var on=selC&&selC.y===st.y&&selC.m===m;
-        mg.appendChild(h("button",{type:"button",class:"dp-m"+(on?" on":""),text:monthName(cal,m),disabled:!monthOk(st.y,m),
-          onclick:function(){st.m=m;st.view="days";render()}}));
-      })(m);
-      view.appendChild(mg);
-    }else{
-      title.appendChild(h("span",{text:VT("انتخاب سال","Select year","اختر السنة")}));
-      var r=range(),yg=h("div",{class:"dp-years"});
-      for(var y=r[1];y>=r[0];y--)(function(y){
-        var on=selC&&selC.y===y,fx=!on&&y===st.y;
-        yg.appendChild(h("button",{type:"button",class:"dp-y"+(on?" on":"")+(fx?" fx":""),text:nf(y),
-          onclick:function(){st.y=y;st.view="months";render()}}));
-      })(y);
-      view.appendChild(yg);
-    }
-    prev.disabled=!canStep(-1);next.disabled=!canStep(1);
-    prev.style.visibility=next.style.visibility=st.view==="years"?"hidden":"";
-    body.textContent="";body.appendChild(view);
-    if(st.view==="years"){var s=view.querySelector(".dp-y.on");if(s){var c=view.firstChild;c.scrollTop=s.offsetTop-c.clientHeight/2+s.offsetHeight/2}}
-  }
-  var card=h("div",{class:"dp-card",role:"dialog","aria-modal":"true","aria-label":VT("انتخاب تاریخ تولد","Select birth date","اختر تاريخ الميلاد")},
-    h("div",{class:"dp-top"},h("div",{class:"dp-seg",role:"tablist"},segJ,segG)),
-    h("div",{class:"dp-head"},prev,title,next),body,foot);
-  var ov=h("div",{class:"dp-ov",onclick:function(e){if(e.target===ov)dismiss()}},card);
-  dpEl=ov;
-  dpKey=function(e){if(e.key==="Escape"){e.stopPropagation();e.preventDefault();dismiss()}};
-  document.addEventListener("keydown",dpKey,true);
-  document.body.appendChild(ov);
-  render();
-}
-/* فیلد تاریخ تولد: ظاهر مدرن + باز شدن انتخاب‌گر؛ value به‌صورت YYYY-MM-DD (میلادی) نگه‌داشته می‌شود */
-function birthField(init){
-  var val=init||"",
-      main=h("span",{class:"dp-main"}),sub=h("span",{class:"dp-sub"}),
-      fb=h("button",{type:"button",class:"dp-field",onclick:function(){
-        openDatePicker(val,function(iso){val=iso;paint();fire()},function(){val="";paint();fire()},paint)}},
-        dpIcon("dp-ic",DPI.cal),h("span",{class:"dp-tx"},main,sub)),
-      xb=h("button",{type:"button",class:"dp-x","aria-label":VT("پاک کردن تاریخ","Clear date","مسح التاريخ"),onclick:function(e){e.stopPropagation();val="";paint();fire()}}),
-      w=h("div",{class:"dp-fw"},fb,xb);
-  xb.innerHTML=DPI.x;
-  function paint(){
-    var c=calPref();
-    if(val){main.textContent=fmtBirthC(val,c);sub.textContent=fmtBirthC(val,c==="j"?"g":"j");fb.classList.add("has")}
-    else{main.textContent=VT("انتخاب تاریخ تولد","Select birth date","اختر تاريخ الميلاد");sub.textContent="";fb.classList.remove("has")}
-    xb.hidden=!val;
-  }
-  function fire(){w.dispatchEvent(new Event("input"))}
-  Object.defineProperty(w,"value",{get:function(){return val},set:function(v){val=v||"";paint()}});
-  paint();
-  return w;
-}
-function mrgUserErr(v){
-  if(!v)return MRG.t("userRequired");
-  if(v.length<3)return MRG.t("userMin");
-  if(v.length>20)return MRG.t("userMax");
-  if(!/^[A-Za-z][A-Za-z0-9_.]*$/.test(v))return MRG.t("userFormat");
-  if(/[._]{2}/.test(v)||/[._]$/.test(v))return MRG.t("userDouble");
-  return "";
-}
-function mrgProfErr(r){
-  var c=r&&r.error&&r.error.code;
-  if(c==="nosetup")return VT("برای این قابلیت، فایل mrg-profile-extras.sql را یک‌بار در Supabase › SQL Editor اجرا کنید.","Run mrg-profile-extras.sql once in Supabase › SQL Editor to enable this.","شغّل الملف mrg-profile-extras.sql مرة واحدة في Supabase › SQL Editor لتفعيل هذه الميزة.");
-  if(c==="taken")return MRG.t("srvTaken");
-  if(c==="username_invalid")return MRG.t("userFormat");
-  if(c==="reserved")return VT("این نام کاربری در دسترس نیست.","This username isn't available.","اسم المستخدم هذا غير متاح.");
-  if(c==="bad_birth")return VT("تاریخ تولد معتبر نیست.","Invalid birth date.","تاريخ الميلاد غير صالح.");
-  return errText(r);
-}
-/* بیو و تاریخ تولد هر کاربر (برای خودمان و دیگران) را از سرور می‌گیرد */
-function fetchExtra(uid){
-  var st=S;
-  return call("mrg_profile_extra",{p_uid:uid}).then(function(r){
-    if(S!==st||!r||!r.ok)return null;
-    var x={};
-    if(typeof r.bio==="string"&&r.bio!=="")x.bio=r.bio;
-    if(r.birth!==undefined)x.birth=r.birth||"";
-    U[uid]=Object.assign(U[uid]||{uid:uid},x);
-    if(uid===S.me.uid)Object.assign(S.me,x);
-    return x;
-  });
-}
 function closeOv(){if(ovEl){ovEl.remove();ovEl=null}if(S)S.infoPaint=null}
 function showProfile(uid){
   if(isRoom(uid)){showRoomInfo(rid(uid));return}
@@ -2110,8 +1872,7 @@ function showProfile(uid){
     var rows=h("div",{class:"mo-rows"},
       h("div",{class:"mo-r"},h("i",{text:"@"}),h("div",null,h("b",{dir:"ltr",text:u.username||"",style:"text-align:start"}),h("span",{text:MRG.t("username")}))),
       (privHides(uid,"profile")?null:h("div",{class:"mo-r"},h("i",{text:"ℹ"}),h("div",null,h("b",{text:u.bio||T("noBio")}),h("span",{text:T("bio")})))),
-      (u.birth&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"🎂"}),h("div",null,h("b",{text:fmtBirth(u.birth)}),h("span",{text:VT("تاریخ تولد","Birthday","تاريخ الميلاد")}))):null,
-(u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
+      (u.joined&&!privHides(uid,"profile"))?h("div",{class:"mo-r"},h("i",{text:"📅"}),h("div",null,h("b",{text:new Intl.DateTimeFormat(MRG.loc(),{year:"numeric",month:"long",day:"numeric"}).format(u.joined)}),h("span",{text:T("joined")}))):null);
     var acts=h("div",{class:"mo-acts"});
     if(mine)acts.appendChild(h("button",{class:"btn",type:"button",onclick:editProfile},T("editProfile")));
     else{
@@ -2126,12 +1887,8 @@ function showProfile(uid){
   var st=S;
   if(!mine)privFetch([uid],true).then(function(){if(S===st&&ovEl===o)paint()});
   call("mrg_get_user",{p_uid:uid}).then(function(r){
-    if(S!==st||ovEl!==o)return null;
+    if(S!==st||ovEl!==o)return;
     if(r.ok&&r.user){mergeUser(r.user);if(mine)S.me=Object.assign(S.me,r.user);paint()}
-    return fetchExtra(uid);
-  }).then(function(x){
-    if(!x||S!==st||ovEl!==o)return;
-    paint();
   });
 }
 function editProfile(){
@@ -2139,9 +1896,6 @@ function editProfile(){
   var u=S.me,avatarData=null,changed=false;
   var fn=h("input",{type:"text",maxlength:"25",value:u.first||"",dir:"auto"});
   var ln=h("input",{type:"text",maxlength:"25",value:u.last||"",dir:"auto"});
-  var un=h("input",{type:"text",maxlength:"20",value:u.username||"",dir:"ltr",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
-  var unHint=h("div",{class:"ag-hint",text:MRG.t("usernameHint")});
-  var bd=birthField(u.birth||"");
   var bio=h("textarea",{maxlength:"140",rows:"3",placeholder:T("bioPh"),dir:"auto"});bio.value=u.bio||"";
   var err=h("div",{class:"field-error",role:"alert"});
   var pv=avatar(u.uid,96);pv.style.margin="0 auto";pv.style.cursor="pointer";
@@ -2155,60 +1909,22 @@ function editProfile(){
   var saveB=h("button",{class:"btn",type:"button"},T("save"));
   var cancelB=h("button",{class:"btn g",type:"button",onclick:closeOv},MRG.t("cancelBtn"));
   var o=h("div",{class:"mo-ov",onclick:function(e){if(e.target===o)closeOv()}},
-    h("div",{class:"mo-card mo-form",role:"dialog","aria-modal":"true",style:"padding:20px;max-height:92vh;overflow:auto"},
+    h("div",{class:"mo-card mo-form",role:"dialog","aria-modal":"true",style:"padding:20px"},
       h("div",{style:"text-align:center"},pv,h("div",{style:"margin:6px 0 4px"},rm)),fi,
-      h("label",{text:MRG.t("firstName")}),fn,h("label",{text:MRG.t("lastName")}),ln,
-      h("label",{text:MRG.t("username")}),un,unHint,
-      h("label",{text:VT("تاریخ تولد (اختیاری)","Birth date (optional)","تاريخ الميلاد (اختياري)")}),bd,
-      h("label",{text:T("bio")}),bio,err,
+      h("label",{text:MRG.t("firstName")}),fn,h("label",{text:MRG.t("lastName")}),ln,h("label",{text:T("bio")}),bio,err,
       h("div",{class:"mo-acts",style:"padding:14px 0 0"},saveB,cancelB)));
   document.body.appendChild(o);ovEl=o;fn.focus();
-  /* اگر مقدارهای بیو/تولد هنوز نیامده بود، بعد از رسیدن در فرم پر می‌شود (فقط اگر کاربر دست نزده باشد) */
-  var bioTouched=false,bdTouched=false;
-  bio.addEventListener("input",function(){bioTouched=true});bd.addEventListener("input",function(){bdTouched=true});
-  var st0=S;
-  fetchExtra(u.uid).then(function(x){
-    if(!x||S!==st0||ovEl!==o)return;
-    if(!bioTouched&&x.bio!==undefined&&!bio.value)bio.value=x.bio;
-    if(!bdTouched&&x.birth!==undefined&&!bd.value)bd.value=x.birth;
-  });
   saveB.addEventListener("click",function(){
-    err.textContent="";
     var f=MRG.cleanName(fn.value),l=MRG.cleanName(ln.value);
     if(!f){err.textContent=MRG.t("errFirst");return}
-    var nu=un.value.trim(),uChanged=nu!==(u.username||"");
-    if(uChanged){var ue=mrgUserErr(nu);if(ue){err.textContent=ue;return}}
-    var nb=bd.value||"",oldB=S.me.birth||"",bChanged=nb!==oldB;
-    if(nb&&(nb>todayISO()||nb<"1900-01-01")){err.textContent=mrgProfErr({error:{code:"bad_birth"}});return}
     saveB.disabled=true;var st=S;
-    function fail(r){if(S!==st)return;saveB.disabled=false;err.textContent=mrgProfErr(r)}
-    function applyMe(){
-      var me=S.me;mergeUser(me);AV[me.uid]=AV[me.uid]||{v:me.av,a:me.avatar||""};
-      closeOv();paintAll();renderSide();updateHead();paintSettings();toast(T("saved"));
-    }
-    /* ۱) نام کاربری (اول، چون بیشترین احتمال خطا را دارد) */
-    var p1=uChanged?call("mrg_change_username",{p_username:nu}):Promise.resolve({ok:true,skip:true});
-    p1.then(function(r1){
+    call("mrg_update_profile",{p_first:f,p_last:l,p_bio:bio.value.trim(),p_avatar:changed?avatarData:null,p_set_avatar:changed}).then(function(r){
       if(S!==st)return;
-      if(!r1.ok){fail(r1);return}
-      if(uChanged){S.me.username=r1.username||nu;U[S.me.uid]=Object.assign(U[S.me.uid]||{},{username:S.me.username})}
-      /* ۲) نام، بیو و عکس */
-      call("mrg_update_profile",{p_first:f,p_last:l,p_bio:bio.value.trim(),p_avatar:changed?avatarData:null,p_set_avatar:changed}).then(function(r){
-        if(S!==st)return;
-        if(!r.ok){fail(r);return}
-        var me=r.me,keepU=S.me.username,keepB=S.me.birth;
-        me.username=keepU||me.username;if(keepB!==undefined)me.birth=keepB;
-        S.me=me;AV[me.uid]={v:me.av,a:me.avatar||""};saveAv();
-        MRG.saveProfile(me.uid,{firstName:me.first,lastName:me.last,avatar:me.avatar||""});
-        /* ۳) تاریخ تولد */
-        if(!bChanged){applyMe();return}
-        call("mrg_set_birth",{p_birth:nb||null}).then(function(r3){
-          if(S!==st)return;
-          if(!r3.ok){applyMe();saveB.disabled=false;toast(mrgProfErr(r3));return}
-          S.me.birth=nb;U[S.me.uid]=Object.assign(U[S.me.uid]||{},{birth:nb});
-          applyMe();
-        });
-      });
+      saveB.disabled=false;
+      if(!r.ok){err.textContent=errText(r);return}
+      var me=r.me;S.me=me;mergeUser(me);AV[me.uid]={v:me.av,a:me.avatar||""};saveAv();
+      MRG.saveProfile(me.uid,{firstName:me.first,lastName:me.last,avatar:me.avatar||""});
+      closeOv();paintAll();renderSide();updateHead();paintSettings();toast(T("saved"));
     });
   });
 }
@@ -3009,7 +2725,7 @@ function canPost(r){
 }
 function postSig(r){return(r.role||"")+JSON.stringify(r.perms||{})+JSON.stringify(r.ap||{})}
 function roomMod(key){var r=roomById(rid(key));return!!r&&has(r,"delete_msgs")}
-function gcall(fn,args,onProgress){args=args||{};args.p_me=S.me.uid;return call(fn,args,onProgress)}
+function gcall(fn,args){args=args||{};args.p_me=S.me.uid;return call(fn,args)}
 function gErr(r){
   if(r.error&&r.error.code==="nosetup"){S.noRooms=true;return T("gNoSetup")}
   return errText(r);
@@ -3283,10 +2999,10 @@ function bumpRoom(m,onlyIfLast){
   if(onlyIfLast&&(!r.last||r.last.id!==m.id))return;
   r.last=m;renderSide();
 }
-function sendCall(m,p,onProgress){
-  if(isRoom(m.to))return gcall("mrg_g_send",{p_room:rid(m.to),p_body:p.body||"",p_reply:p.reply||null,p_file:p.file||null,p_thumb:p.thumb||null,p_voice:p.voice||null,p_id:m.id},onProgress)
+function sendCall(m,p){
+  if(isRoom(m.to))return gcall("mrg_g_send",{p_room:rid(m.to),p_body:p.body||"",p_reply:p.reply||null,p_file:p.file||null,p_thumb:p.thumb||null,p_voice:p.voice||null,p_id:m.id})
     .then(function(r){if(r.ok&&r.message)normMsg(r.message,rid(m.to));return r});
-  return p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id},onProgress):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id},onProgress);
+  return p.voice?call("mrg_send_voice",{p_to:p.to,p_reply:p.reply,p_file:p.file,p_ms:p.voice,p_id:m.id}):call("mrg_send",{p_to:p.to,p_body:p.body,p_reply:p.reply,p_file:p.file,p_thumb:p.thumb,p_id:m.id});
 }
 function decorateRoomMsg(b,m){
   var r=roomById(rid(m.to));
@@ -5229,10 +4945,9 @@ function setTab(t){
 function refreshMe(){
   var st=S;
   call("mrg_get_user",{p_uid:S.me.uid}).then(function(r){
-    if(S!==st)return null;
+    if(S!==st)return;
     if(r.ok&&r.user){mergeUser(r.user);S.me=Object.assign(S.me,r.user);paintSettings()}
-    return fetchExtra(S.me.uid);
-  }).then(function(x){if(x&&S===st)paintSettings()});
+  });
 }
 function openSetPage(p){
   if(R)stopRec(false);
@@ -5265,7 +4980,6 @@ function paintSettings(){
     h("div",{class:"mrg-pn",text:dn(u)}),
     u.username?h("div",{class:"mrg-pu",dir:"ltr",text:"@"+u.username}):null,
     u.bio?h("div",{class:"mrg-pb",text:u.bio}):null,
-    u.birth?h("div",{class:"mrg-pb",text:"🎂 "+fmtBirth(u.birth)}):null,
     h("button",{class:"mrg-pe",type:"button",onclick:editProfile},icon("stPencil"),h("span",{text:T("editProfile")})));
   E.setBody.textContent="";
   E.setBody.appendChild(card);
@@ -5787,71 +5501,6 @@ html[dir=rtl] .mrg-chev svg{transform:scaleX(-1)}
 :root[data-skin^="winter"] .sidebar{background:color-mix(in srgb,var(--panel) 78%,transparent)}
 :root[data-skin^="winter"] .main{background:color-mix(in srgb,var(--panel) 40%,transparent)}
 </style>
-<style id="mrg-datepick-css">
-/* ===== انتخاب‌گر تاریخ تولد (شمسی / میلادی) ===== */
-.dp-fw{position:relative;display:flex;align-items:center}
-.dp-field{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:start;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.dp-field:hover{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
-.dp-field:focus-visible{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
-.dp-fw:has(.dp-x:not([hidden])) .dp-field{padding-inline-end:48px}
-.dp-ic{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand)}
-.dp-ic svg,.dp-x svg,.dp-nav svg,.dp-chev svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.dp-ic svg{width:19px;height:19px}
-.dp-tx{display:flex;flex-direction:column;min-width:0;line-height:1.4}
-.dp-main{color:var(--muted);font-size:14.5px}
-.dp-field.has .dp-main{color:var(--ink);font-weight:600;font-size:15px}
-.dp-sub{font-size:12px;color:var(--muted)}
-.dp-sub:empty{display:none}
-.dp-x{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--muted);cursor:pointer;padding:0}
-.dp-x svg{width:14px;height:14px}
-.dp-x:hover{color:var(--ink)}
-.dp-x[hidden]{display:none}
-
-.dp-ov{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:#0008;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:dp-fade .18s ease both}
-.dp-card{width:min(344px,100%);background:var(--panel);color:var(--ink);border-radius:28px;box-shadow:0 24px 70px #0006;overflow:hidden;user-select:none;-webkit-user-select:none;animation:dp-up .3s cubic-bezier(.2,.9,.25,1.12) both}
-.dp-top{display:flex;justify-content:center;padding:16px 16px 2px}
-.dp-seg{display:inline-flex;gap:2px;padding:3px;border-radius:14px;background:var(--hover)}
-.dp-seg button{border:0;background:none;color:var(--muted);padding:6px 20px;border-radius:11px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
-.dp-seg button.on{background:var(--panel);color:var(--brand);box-shadow:0 1px 6px #0002}
-.dp-head{display:flex;align-items:center;gap:4px;padding:10px 10px 2px}
-.dp-title{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:700;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background .15s}
-.dp-title:hover{background:var(--hover)}
-.dp-chev{display:grid;color:var(--muted)}
-.dp-chev svg{width:16px;height:16px}
-.dp-nav{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s}
-.dp-nav svg{width:20px;height:20px}
-.dp-nav:hover:not(:disabled){background:var(--hover)}
-.dp-nav:disabled{opacity:.25;cursor:default}
-html[dir=rtl] .dp-nav svg{transform:scaleX(-1)}
-.dp-body{height:312px;padding:4px 10px 6px;overflow:hidden}
-.dp-view{height:100%;animation:dp-in .22s ease both}
-.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;align-content:start}
-.dp-w{font-size:12px;font-weight:600;color:var(--muted);padding:8px 0 6px}
-.dp-d{width:42px;height:42px;justify-self:center;border:0;border-radius:50%;background:none;color:var(--ink);font-size:14.5px;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .12s,transform .12s}
-.dp-d:hover:not(:disabled){background:var(--hover)}
-.dp-d:active:not(:disabled){transform:scale(.9)}
-.dp-d.td{box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--brand);font-weight:700}
-.dp-d.on{background:var(--brand);color:var(--on);font-weight:700;box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 45%,transparent)}
-.dp-d:disabled,.dp-y:disabled,.dp-m:disabled{opacity:.28;cursor:default}
-.dp-years{height:100%;overflow-y:auto;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-content:start;padding:4px 2px;scrollbar-width:thin}
-.dp-months{height:100%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:8px;padding:4px 2px 8px}
-.dp-y,.dp-m{border:0;border-radius:14px;background:var(--hover);color:var(--ink);font-size:15px;padding:11px 0;cursor:pointer;transition:background .15s,transform .12s}
-.dp-y:hover:not(:disabled),.dp-m:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 18%,var(--hover))}
-.dp-y:active:not(:disabled),.dp-m:active:not(:disabled){transform:scale(.94)}
-.dp-y.on,.dp-m.on{background:var(--brand);color:var(--on);font-weight:700}
-.dp-y.fx{box-shadow:inset 0 0 0 2px var(--brand);color:var(--brand);font-weight:700}
-.dp-foot{display:flex;gap:8px;padding:6px 16px 18px}
-.dp-foot .btn{flex:1;margin:0}
-@keyframes dp-fade{from{opacity:0}}
-@keyframes dp-up{from{opacity:0;transform:translateY(24px) scale(.98)}}
-@keyframes dp-in{from{opacity:0;transform:translateY(6px)}}
-@media(max-width:520px){
-  .dp-ov{align-items:flex-end;padding:0}
-  .dp-card{width:100%;border-radius:28px 28px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
-}
-@media(prefers-reduced-motion:reduce){.dp-ov,.dp-card,.dp-view{animation:none!important}}
-</style>
-
 <script>
 (function(){
 var x=innerWidth/2,y=innerHeight/2,calm=matchMedia("(prefers-reduced-motion:reduce)");
