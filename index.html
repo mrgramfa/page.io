@@ -5538,3 +5538,91 @@ html[dir=rtl] .mrg-chev svg{transform:scaleX(-1)}
 .mrg-sp-body{flex:1;min-height:0;overflow-y:auto;padding:8px 0 28px}
 .mrg-sp-in{max-width:780px;margin:0 auto}
 .mrg-hint{padding:14px 20px 0;color:var(--muted);font-size:13px;line-height:1.8}
+.mrg-thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:4px 16px}
+.mrg-th{position:relative;width:auto;height:auto;opacity:1;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:20px;border:2px solid transparent;background:color-mix(in srgb,var(--hover) 60%,transparent);text-align:center;transition:border-color .2s,background .2s,transform .3s cubic-bezier(.2,.9,.25,1.25)}
+.mrg-th:hover{background:color-mix(in srgb,var(--hover) 90%,transparent);transform:translateY(-2px)}
+.mrg-th:active{transform:scale(.97)}
+.mrg-th.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.mrg-th-pv{position:relative;height:92px;border-radius:14px;border:1px solid;overflow:hidden}
+.mrg-th-pv i{position:absolute;display:block}
+.pv-h{inset-inline:0;top:0;height:16px;opacity:.9}
+.pv-a{top:24px;inset-inline-start:8px;width:54%;height:17px;border-radius:10px 10px 10px 3px;border:1px solid}
+.pv-b{top:47px;inset-inline-end:8px;width:48%;height:17px;border-radius:10px 10px 3px 10px}
+.pv-c{top:70px;inset-inline-start:8px;width:34%;height:15px;border-radius:10px 10px 10px 3px;border:1px solid}
+.pv-e{position:absolute;top:0;inset-inline-end:5px;font-size:11px;line-height:16px}
+.mrg-th-n{font-size:13px;font-weight:600;padding-bottom:2px}
+.mrg-th-ck{position:absolute;top:14px;inset-inline-end:14px;width:22px;height:22px;border-radius:50%;background:var(--brand);color:var(--on);display:none;place-items:center;box-shadow:0 2px 8px #0004}
+.mrg-th-ck svg{width:14px;height:14px;stroke-width:3}
+.mrg-th.on .mrg-th-ck{display:grid}
+.mrg-th.on .pv-e{display:none}
+
+/* ===== تم‌های اضافه (data-skin) ===== */
+:root[data-skin] .item.on{background:linear-gradient(120deg,var(--g1),var(--g2));box-shadow:0 10px 24px color-mix(in srgb,var(--g1) 40%,transparent)}
+:root[data-skin] .b.me{--on:var(--g1);background:linear-gradient(135deg,var(--g1),var(--g2))}
+:root[data-skin] .ib.send,:root[data-skin] .mo-fab,:root[data-skin] .btn:not(.g):not(.mo-danger),:root[data-skin] .ag-submit{background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 8px 22px color-mix(in srgb,var(--g1) 40%,transparent)}
+:root[data-skin] .ag-hero{background:linear-gradient(130deg,var(--g1),var(--g2),var(--a2),var(--g1));background-size:300% 300%}
+:root[data-skin] .mrg-name{--n1:var(--g1);--n2:var(--brand);--n3:var(--g2)}
+@media(min-width:761px){:root[data-skin] .sidebar,:root[data-skin] .main{box-shadow:0 20px 60px color-mix(in srgb,var(--g1) 18%,transparent),inset 0 0 0 1px #ffffff22}}
+
+/* زمستانی ❄ */
+:root[data-skin=winter]{--bg:#e6f2fb;--panel:#fff;--line:#cfe2f1;--ink:#12263f;--muted:#5b7490;--brand:#2a78c8;--on:#fff;--hover:#e1eefa;--mine:#d3e8fb;--a1:#9fd3ff;--a2:#d6ecff;--a3:#b9e3ff;--g1:#2a78c8;--g2:#4fa6ec;--flake:#fff;--ring:#a9cdea}
+:root[data-skin=winternight]{--bg:#09131f;--panel:#111e33;--line:#22344f;--ink:#e8f1ff;--muted:#8ea6c4;--brand:#6cb8ff;--on:#04121f;--hover:#1a2b46;--mine:#1f4a7a;--a1:#1c4f8f;--a2:#33308f;--a3:#0e6a8a;--g1:#2f6fd0;--g2:#4f8cf0;--flake:#fff;--ring:#ffffff00}
+/* پاییزی 🍂 */
+:root[data-skin=autumn]{--bg:#fbf0e3;--panel:#fffaf4;--line:#ecd9c3;--ink:#3b2412;--muted:#8a6a4f;--brand:#c4561f;--on:#fff;--hover:#f7e8d6;--mine:#f6dcc0;--a1:#ffb36b;--a2:#ff8a5b;--a3:#e8c36a;--g1:#c4561f;--g2:#e58a2f}
+/* غروب 🌇 */
+:root[data-skin=sunset]{--bg:#1b0f26;--panel:#271535;--line:#3d2450;--ink:#fdeee6;--muted:#c3a0b8;--brand:#ff8a5c;--on:#2a0f10;--hover:#331c44;--mine:#5a2a55;--a1:#7a2a8a;--a2:#d9463b;--a3:#e89a2f;--g1:#d9463b;--g2:#b8399a}
+/* جنگل 🌲 */
+:root[data-skin=forest]{--bg:#0b1a14;--panel:#12261d;--line:#1f3a2d;--ink:#e6f5ec;--muted:#8fb3a0;--brand:#4cc38a;--on:#04150d;--hover:#1a3226;--mine:#1f5a3f;--a1:#1f7a4a;--a2:#6f8a1f;--a3:#0e6a5a;--g1:#17824f;--g2:#2fb376}
+/* اقیانوس 🌊 */
+:root[data-skin=ocean]{--bg:#e2f5f8;--panel:#fff;--line:#c5e4e8;--ink:#0d2e36;--muted:#4f7d87;--brand:#0e8aa3;--on:#fff;--hover:#ddf1f4;--mine:#c8ecf1;--a1:#7fdcea;--a2:#8fb8ff;--a3:#5fe0c0;--g1:#0a7d95;--g2:#1fb3b8}
+/* شکوفه 🌸 */
+:root[data-skin=sakura]{--bg:#fdeef3;--panel:#fff9fb;--line:#f3d3de;--ink:#3d1f2b;--muted:#8f6475;--brand:#d6457a;--on:#fff;--hover:#fbe3ec;--mine:#fad2e0;--a1:#ffb3cd;--a2:#ffd1a8;--a3:#e0b3ff;--g1:#d6457a;--g2:#f0709a}
+/* نیمه‌شب ⚫ */
+:root[data-skin=midnight]{--bg:#000;--panel:#0b0b10;--line:#1f1f2b;--ink:#f2f2f7;--muted:#8d8da3;--brand:#9d8cff;--on:#0a0620;--hover:#16161f;--mine:#3a2fa8;--a1:#1d1658;--a2:#4a1850;--a3:#0b3b45;--g1:#5b4cf0;--g2:#8a5cf5}
+
+/* برف‌ریزان برای تم‌های زمستانی */
+:root[data-skin^="winter"]::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(circle,var(--flake) 0 1.6px,var(--ring) 2.3px,transparent 3px),radial-gradient(circle,var(--flake) 0 1.2px,var(--ring) 1.9px,transparent 2.5px),radial-gradient(circle,var(--flake) 0 2.3px,var(--ring) 3px,transparent 3.8px);
+ background-size:140px 160px,90px 110px,210px 230px;background-position:0 0,40px 60px,90px 20px;
+ animation:mrg-snow 16s linear infinite}
+@keyframes mrg-snow{to{background-position:140px 160px,130px 170px,300px 250px}}
+:root[data-skin^="winter"] .sidebar{background:color-mix(in srgb,var(--panel) 78%,transparent)}
+:root[data-skin^="winter"] .main{background:color-mix(in srgb,var(--panel) 40%,transparent)}
+</style>
+<script>
+(function(){
+var x=innerWidth/2,y=innerHeight/2,calm=matchMedia("(prefers-reduced-motion:reduce)");
+document.addEventListener("pointerdown",function(e){
+  x=e.clientX;y=e.clientY;
+  if(calm.matches||!e.target.closest(".item,.btn,.ib,.menu button,.ag-submit,.mo-fab"))return;
+  var d=document.createElement("span");d.className="mrg-rip";d.style.left=x+"px";d.style.top=y+"px";
+  document.body.appendChild(d);setTimeout(function(){d.remove()},650);
+},true);
+var THEMES={
+  light:{m:"light",s:"",e:"☀️",fa:"روشن",en:"Light",ar:"فاتح",p:["#ecebfb","#ffffff","#5b4cf0","#a43fd6","#e0ddf5","#1d1a3f"]},
+  dark:{m:"dark",s:"",e:"🌙",fa:"تیره",en:"Dark",ar:"داكن",p:["#0f0d26","#1a1738","#5b4cf0","#a43fd6","#2e2a58","#efedff"]},
+  winter:{m:"light",s:"winter",e:"❄️",fa:"زمستانی",en:"Winter",ar:"شتوي",p:["#e6f2fb","#ffffff","#2a78c8","#4fa6ec","#cfe2f1","#12263f"]},
+  winternight:{m:"dark",s:"winternight",e:"🌨️",fa:"شب زمستانی",en:"Winter night",ar:"ليلة شتوية",p:["#09131f","#111e33","#2f6fd0","#4f8cf0","#22344f","#e8f1ff"]},
+  autumn:{m:"light",s:"autumn",e:"🍂",fa:"پاییزی",en:"Autumn",ar:"خريفي",p:["#fbf0e3","#fffaf4","#c4561f","#e58a2f","#ecd9c3","#3b2412"]},
+  sunset:{m:"dark",s:"sunset",e:"🌇",fa:"غروب",en:"Sunset",ar:"غروب",p:["#1b0f26","#271535","#d9463b","#b8399a","#3d2450","#fdeee6"]},
+  forest:{m:"dark",s:"forest",e:"🌲",fa:"جنگل",en:"Forest",ar:"غابة",p:["#0b1a14","#12261d","#17824f","#2fb376","#1f3a2d","#e6f5ec"]},
+  ocean:{m:"light",s:"ocean",e:"🌊",fa:"اقیانوس",en:"Ocean",ar:"محيط",p:["#e2f5f8","#ffffff","#0a7d95","#1fb3b8","#c5e4e8","#0d2e36"]},
+  sakura:{m:"light",s:"sakura",e:"🌸",fa:"شکوفه",en:"Blossom",ar:"أزهار",p:["#fdeef3","#fff9fb","#d6457a","#f0709a","#f3d3de","#3d1f2b"]},
+  midnight:{m:"dark",s:"midnight",e:"🌌",fa:"نیمه‌شب",en:"Midnight",ar:"منتصف الليل",p:["#000000","#0b0b10","#5b4cf0","#8a5cf5","#1f1f2b","#f2f2f7"]}
+};
+window.mrgThemes=THEMES;
+window.mrgTheme=function(n){
+  var id=THEMES[n]?n:"light",t=THEMES[id];
+  window.mrgThemeCur=id;
+  try{localStorage.setItem("mrgram-theme",t.m);localStorage.setItem("mrgram-skin",t.s)}catch(e){}
+  var h=document.documentElement,set=function(){h.dataset.theme=t.m;if(t.s)h.dataset.skin=t.s;else delete h.dataset.skin};
+  if(!document.startViewTransition||calm.matches)return set();
+  var r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.startViewTransition(set).ready.then(function(){
+    h.animate({clipPath:["circle(0 at "+x+"px "+y+"px)","circle("+r+"px at "+x+"px "+y+"px)"]},{duration:750,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"});
+  }).catch(function(){});
+};
+})();
+</script>
+</body>
+</html>
